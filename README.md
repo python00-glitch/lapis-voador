@@ -1,10 +1,11 @@
-<p align="center"><img src="docs/imagens/capa.png" alt="Lápis Voador: título em papel recortado, um lápis desenhando um laço no céu e cinco bichos brasileiros espiando entre as folhas" width="100%"></p>
+<p align="center"><a href="https://lapis-voador.vercel.app"><img src="docs/imagens/capa.png" alt="Lápis Voador: título em papel recortado, um lápis desenhando um laço no céu e cinco bichos brasileiros espiando entre as folhas" width="100%"></a></p>
 
 <h1 align="center">✏️ Lápis Voador</h1>
 
 <p align="center"><b>A videochamada em que as crianças desenham juntas, por cima dos rostos, e aprendem a passar a vez.</b></p>
 
 <p align="center">
+  <a href="https://github.com/python00-glitch/lapis-voador/actions/workflows/testes.yml"><img alt="Testes" src="https://img.shields.io/github/actions/workflow/status/python00-glitch/lapis-voador/testes.yml?branch=main&style=for-the-badge&label=Testes"></a>
   <img alt="Node 22 ou mais novo" src="https://img.shields.io/badge/Node-22%2B-1c7a55?style=for-the-badge">
   <img alt="Android 8 ou mais novo" src="https://img.shields.io/badge/Android-8%2B-8a5cf0?style=for-the-badge">
   <img alt="Vídeo direto com WebRTC" src="https://img.shields.io/badge/V%C3%ADdeo-WebRTC-f2647a?style=for-the-badge">
@@ -13,7 +14,12 @@
 
 <p align="center"><img src="docs/imagens/chamada.gif" alt="Quatro crianças numa chamada: o lápis voa de uma para outra enquanto elas colocam coroa, óculos e bigode nos bichos" width="800"></p>
 
-**Página do jogo, com demonstração para brincar: [lapis-voador.vercel.app](https://lapis-voador.vercel.app)**
+<h3 align="center"><a href="https://lapis-voador.vercel.app">🖍️ Pegue o lápis e brinque agora</a></h3>
+<p align="center">Na página, você reveza o lápis com três bichos do computador.<br>As chamadas entre aparelhos ainda estão em teste.</p>
+
+<p align="center"><a href="#por-que-existe">Por que existe</a> · <a href="#a-turma">A turma</a> · <a href="#telas">Telas</a> · <a href="#como-funciona">Como funciona</a> · <a href="#rodar">Rodar</a> · <a href="#publicar">Publicar</a> · <a href="#app-android">Android</a></p>
+
+<p align="center"><img src="docs/imagens/risco.svg" alt="" width="100%"></p>
 
 ## Por que existe
 
@@ -27,6 +33,14 @@ Criança em videochamada enjoa rápido, e com um lápis só sempre tem briga. Aq
 | 🔒 **Espaço do adulto** | Segure o cadeado por 2 segundos para mudar o tempo, silenciar, remover, trancar ou encerrar. |
 | 🔗 **Entrada por link** | Até 4 pessoas, sem cadastro. |
 | 🙈 **Nada é gravado** | A sala vive só na memória e some no fim. |
+
+## A turma
+
+<p align="center"><img src="docs/imagens/bichos.svg" alt="Capivara, onça, sapo, arara, tatu e preguiça" width="100%"></p>
+
+E os adesivos que eles vestem:
+
+<p align="center"><img src="docs/imagens/adesivos.svg" alt="Estrela, coração, coroa, bigode, óculos, folha, chapéu de festa e raio" width="100%"></p>
 
 ## Telas
 
@@ -49,6 +63,7 @@ O servidor decide de quem é o lápis e recusa traço de quem está sem ele. Ví
 lib/room.js     regras da sala, da vez e do desenho
 server.js       páginas, conexão em tempo real e limites
 public/         telas, folha de desenho, vídeo e bichos
+site/           página pública de apresentação
 android/        app Android e gerador do APK
 test/           regras e chamada com três navegadores
 docs/projeto.md decisões do projeto
@@ -93,3 +108,6 @@ A pasta `android/chave/` assina o app e fica fora do git: guarde uma cópia, poi
 ## Créditos
 
 Bichos, adesivos e ícones foram desenhados para este projeto. Letras: [Chango](public/fonts/LICENSE-chango.txt) e [Grandstander](public/fonts/LICENSE-grandstander.txt), cada uma com sua licença aberta.
+
+<p align="center"><img src="docs/imagens/risco.svg" alt="" width="100%"></p>
+<p align="center"><b>De quem é a vez agora?</b></p>
