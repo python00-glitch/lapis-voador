@@ -15,7 +15,7 @@
 <p align="center"><img src="docs/imagens/chamada.gif" alt="Quatro crianças numa chamada: o lápis voa de uma para outra enquanto elas colocam coroa, óculos e bigode nos bichos" width="800"></p>
 
 <h3 align="center"><a href="https://lapis-voador.vercel.app">🖍️ Pegue o lápis e brinque agora</a></h3>
-<p align="center">Na página, você reveza o lápis com três bichos do computador.<br>As chamadas entre aparelhos ainda estão em teste.</p>
+<p align="center">Na página, você reveza o lápis com três bichos do computador.<br>Para chamar alguém de verdade, <a href="https://lapis-voador.onrender.com"><b>crie uma sala</b></a> e mande o link. Ao abrir, pode demorar cerca de um minuto.</p>
 
 <p align="center"><a href="#por-que-existe">Por que existe</a> · <a href="#a-turma">A turma</a> · <a href="#telas">Telas</a> · <a href="#como-funciona">Como funciona</a> · <a href="#rodar">Rodar</a> · <a href="#publicar">Publicar</a> · <a href="#app-android">Android</a></p>
 
@@ -100,7 +100,7 @@ Vídeo e voz vão direto entre os aparelhos, criptografados. O servidor só guar
 `android/build.sh` gera o APK assinado, e `android/testar.sh` testa a janela Android.
 ```
 cd android
-SERVIDOR=https://endereco-publicado VERSAO=2 ./build.sh
+SERVIDOR=https://lapis-voador.onrender.com VERSAO=2 ./build.sh
 ```
 Com `SERVIDOR`, o app abre direto. Sem ele, pede o link na primeira vez. Aumente `VERSAO` a cada atualização.
 A pasta `android/chave/` assina o app e fica fora do git: guarde uma cópia, pois sem ela não dá para atualizar o app instalado.

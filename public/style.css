@@ -96,8 +96,8 @@ legend, .nome { font-weight: 700; }
 .vez.acabando { animation: tremer .5s infinite; }
 @keyframes tremer { 25% { rotate: -9deg; } 75% { rotate: 9deg; } }
 
-.estojo { position: relative; width: min(100% - 16px, 560px); align-self: start; display: grid; gap: 8px; padding: 10px; background: var(--vidro); backdrop-filter: blur(14px); border-radius: 26px 32px 24px 34px / 32px 24px 34px 26px; }
-.ferramentas { display: grid; gap: 8px; transition: opacity .25s, transform .4s var(--solta); }
+.estojo { position: relative; width: min(100% - 16px, 560px); align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; background: var(--vidro); backdrop-filter: blur(14px); border-radius: 26px 32px 24px 34px / 32px 24px 34px 26px; }
+.ferramentas { display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; gap: 8px; transition: opacity .25s, transform .4s var(--solta); }
 .linha { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .linha.cores { flex-wrap: nowrap; margin: 0; }
 .linha .cor { width: auto; flex: 1; max-width: 46px; aspect-ratio: 1; height: auto; border-width: 3px; }
@@ -108,9 +108,11 @@ legend, .nome { font-weight: 700; }
 .botao:active { transform: scale(.92); }
 .botao[aria-pressed=true] { background: #fff; color: var(--jabuticaba); }
 .botao.desligado { background: #d92c4b; }
-#pinceis .botao { flex: 1; } #pinceis svg { width: 32px; height: 32px; }
+#pinceis .botao { flex: 1; min-width: 0; } #pinceis svg { width: 32px; height: 32px; }
 #adesivos .botao { flex: 1; min-width: 0; padding: 4px; } #adesivos svg { width: 100%; height: 100%; max-width: 40px; }
 .grupo { display: flex; gap: 4px; }
+.grupo { flex: none; }
+@container (max-width: 345px) { .grupo .botao { min-width: 38px; padding: 4px; } .linha .passar { padding-inline: .8em; } .passar svg { display: none; } }
 .grupo i { display: block; background: currentColor; border-radius: 50%; }
 .passar { display: flex; align-items: center; gap: 8px; min-height: 48px; } .passar svg { width: 24px; height: 24px; }
 .fixos { justify-content: flex-start; border-top: 2px dashed rgb(255 255 255 / .25); padding-top: 8px; }
