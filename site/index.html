@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lápis Voador</title>
+<meta name="description" content="A videochamada em que as crianças desenham juntas, por cima dos rostos, e aprendem a passar a vez. Experimente aqui mesmo.">
+<meta property="og:title" content="Lápis Voador">
+<meta property="og:description" content="Desenhar junto por videochamada, um de cada vez. Experimente aqui mesmo.">
+<meta name="theme-color" content="#f2647a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23f2647a' d='M0 0h64v64H0z'/%3E%3Cpath fill='%23ffc52e' d='m14 50 4-14L42 12l10 10-24 24z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Grandstander:wght@500..900&display=swap">
+<style>
+:root{--goiaba:#f2647a;--maracuja:#ffc52e;--folha:#1c7a55;--mata:#0f4f41;--noite:#0b3d34;--jabuticaba:#2a1238;--papel:#fffafc;--solta:cubic-bezier(.3,1.5,.5,1);--corte:20px 26px 18px 28px/26px 18px 28px 20px}
+*{box-sizing:border-box;margin:0;min-width:0}
+html{scroll-behavior:smooth}
+body{font:500 1.15rem/1.5 Grandstander,sans-serif;color:var(--jabuticaba);background:var(--noite);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font:400 1em/.95 Chango,sans-serif;text-wrap:balance}
+h2{font-size:clamp(2.1rem,6vw,4.4rem)}
+h3{font-size:1.5rem;font-weight:800;line-height:1.15}
+button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+svg{display:block;width:100%;height:100%}
+:focus-visible{outline:4px solid var(--maracuja);outline-offset:3px}
+.pupila{transition:transform .12s ease-out}
+.papel{display:inline-block;border:0;background:var(--maracuja);color:var(--jabuticaba);font-weight:800;font-size:1.35rem;text-decoration:none;padding:.65em 1.4em .55em;border-radius:var(--corte);box-shadow:0 5px 0 #c98a00;transition:transform .18s var(--solta),box-shadow .18s}
+.papel:active{transform:translateY(4px);box-shadow:0 1px 0 #c98a00}
+.papel.menor{font-size:1.05rem;padding:.6em 1em .5em}
+.largo{width:min(1180px,100% - 40px);margin-inline:auto}
+
+nav{position:fixed;z-index:20;top:14px;right:max(14px,calc(50vw - 590px));display:flex;gap:2px;padding:5px;background:rgb(42 18 56/.5);backdrop-filter:blur(16px) saturate(1.4);border-radius:var(--corte)}
+nav a{padding:.55em .85em .4em;font-weight:750;font-size:1rem;color:#fff;text-decoration:none;white-space:nowrap;border-radius:14px}
+nav a:hover{background:rgb(255 250 252/.25)}
+
+.topo{position:relative;height:100svh;min-height:600px;background:var(--goiaba);overflow:clip}
+#ceu{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.capa{position:absolute;z-index:1;left:clamp(20px,6vw,96px);top:clamp(80px,12vh,130px);width:min(39rem,100% - 40px);pointer-events:none}
+.capa h1{font-size:clamp(3.6rem,min(13vw,20vh),10rem);line-height:.86;color:#fff;letter-spacing:-.02em}
+.capa h1 span{display:block;width:max-content;filter:drop-shadow(0 6px 0 #b8354d);rotate:-3deg}
+.capa h1 span+span{rotate:1.5deg;margin-left:.35em}
+.capa p{margin:1.8rem 0 1.4rem;font-size:clamp(1.15rem,1.7vw,1.35rem);font-weight:600;max-width:27em}
+.capa .papel{pointer-events:auto}
+.floresta{position:absolute;inset:auto 0 0;height:clamp(150px,32vh,310px);pointer-events:none}
+.mato{position:absolute;inset:0;overflow:visible;filter:drop-shadow(0 -5px 0 rgb(42 18 56/.18))}
+.espia{position:absolute;width:clamp(82px,10.5vw,155px);aspect-ratio:1;translate:-50% 0;animation:espiar .9s var(--solta) backwards}
+@keyframes espiar{from{transform:translateY(130%)}}
+.lapisao{position:absolute;left:0;top:0;width:clamp(150px,20vw,290px);pointer-events:none;transform-origin:3% 50%;filter:drop-shadow(0 12px 0 rgb(42 18 56/.16))}
+
+#brincar{background:var(--mata);color:#fff;padding:clamp(70px,10vw,120px) 0}
+.jogo{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.palco{position:relative;aspect-ratio:1;container-type:size;border-radius:24px;box-shadow:0 0 0 6px var(--dono,#fff0);transition:box-shadow .3s}
+.janelas{position:absolute;inset:0;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:7px}
+.janela{position:relative;border-radius:20px;display:grid;place-items:center;overflow:hidden}
+.janela>svg{height:68%;width:68%}
+.janela b{position:absolute;left:8px;bottom:8px;padding:3px 12px 0;background:rgb(42 18 56/.74);border-radius:12px;font-size:1rem}
+#folha{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:20px}
+.vez{position:absolute;left:0;top:0;width:16cqw;aspect-ratio:1;background:rgb(42 18 56/.78);border-radius:50%;pointer-events:none}
+.vez>svg{position:absolute;inset:0;rotate:-90deg}
+.vez circle{fill:none;stroke:#fff3;stroke-width:6}
+#anel{stroke:var(--tinta);stroke-linecap:round;stroke-dasharray:100}
+.vez div{position:absolute;inset:0;margin:auto;width:74%;height:21%;rotate:-45deg}
+.lado{display:grid;gap:18px}
+.aviso{font-weight:800;font-size:1.5rem;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
+.vidro{padding:14px;display:grid;gap:12px;background:rgb(255 250 252/.15);backdrop-filter:blur(14px);border-radius:26px 32px 24px 34px/32px 24px 34px 26px;transition:opacity .3s}
+.vidro.espera{opacity:.35;pointer-events:none}
+.linha{display:flex;flex-wrap:wrap;gap:8px}
+.ferr{width:54px;height:54px;padding:9px;border:0;border-radius:16px 18px 15px 19px;background:rgb(42 18 56/.5);transition:transform .25s var(--solta),background .2s}
+.ferr[aria-pressed=true]{background:#fff}
+.cor{width:44px;height:44px;border:4px solid #fff6;border-radius:46% 54% 50% 50%/54% 48% 52% 46%;background:var(--c);transition:transform .25s var(--solta)}
+.cor[aria-pressed=true]{border-color:#fff;transform:scale(1.16)}
+#adesivos{display:grid;grid-template-columns:repeat(8,1fr)}#adesivos .ferr{width:100%;height:auto;aspect-ratio:1;padding:12%;max-height:66px}
+.ferr:active,.cor:active{transform:scale(.9)}
+.nota{font-size:1rem;opacity:.88}
+
+#como{position:relative;background:var(--maracuja);padding:clamp(70px,10vw,130px) 0}
+.trilha{position:relative;margin-top:50px;display:grid;gap:clamp(60px,9vw,110px)}
+.trilha>svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.passo{position:relative;display:grid;grid-template-columns:clamp(130px,26vw,290px) minmax(0,25rem);gap:clamp(18px,4vw,50px);align-items:center;width:fit-content}
+.passo:nth-of-type(even){margin-left:auto}
+.cena{aspect-ratio:1;border-radius:var(--corte);padding:15%;box-shadow:0 10px 0 rgb(42 18 56/.16);display:grid;place-items:center;position:relative}
+.cena.dupla{padding:9%;grid-template-columns:1fr 1fr;gap:6%}
+.passo p{margin-top:.5rem;font-size:1.2rem}
+#guia{position:absolute;left:0;top:0;width:clamp(90px,13vw,170px);transform-origin:3% 50%;pointer-events:none;filter:drop-shadow(0 8px 0 rgb(42 18 56/.16))}
+
+#adultos{background:var(--papel);padding:clamp(70px,10vw,130px) 0}
+.dupla-col{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:center}
+.ganhos{list-style:none;padding:0;margin-top:34px;display:grid;gap:22px}
+.ganhos li{display:grid;grid-template-columns:58px 1fr;gap:16px;align-items:start}
+.ganhos svg{width:58px;height:58px}
+.cofre{position:relative;display:grid;place-items:center;aspect-ratio:1;background:var(--folha);color:#fff;border-radius:var(--corte);overflow:hidden;padding:24px}
+.cofre>svg{position:absolute;inset:auto -10% -4%;width:120%;height:46%}
+#cadeado{position:relative;z-index:1;width:130px;height:130px;border:0;padding:34px;border-radius:50%;color:#fff;background:conic-gradient(var(--maracuja) var(--p,0%),rgb(42 18 56/.55) 0);touch-action:none;user-select:none;-webkit-touch-callout:none}
+.cofre>p{position:relative;z-index:1;font-weight:800;text-align:center;font-size:1.3rem;margin-top:-20px}
+.painel{position:absolute;z-index:2;inset:7%;padding:22px;display:grid;align-content:center;gap:10px;background:rgb(255 250 252/.86);backdrop-filter:blur(14px);color:var(--jabuticaba);border-radius:28px 36px 26px 38px;transform:translateY(120%);visibility:hidden;transition:transform .5s var(--solta),visibility .5s}
+.aberto .painel{transform:none;visibility:visible}
+.painel button{border:3px solid var(--jabuticaba);background:0;border-radius:14px;min-height:46px;font-weight:750;padding:.3em .8em .2em}
+.painel button[aria-pressed=true]{background:var(--jabuticaba);color:#fff}
+
+footer{position:relative;background:var(--jabuticaba);color:#fff;text-align:center;padding:clamp(80px,12vw,150px) 20px clamp(230px,32vw,390px);overflow:clip}
+footer h2{margin-bottom:30px}
+footer .miudo{margin-top:34px;font-size:1rem;opacity:.85}
+@media(max-width:860px){
+.jogo,.dupla-col{grid-template-columns:minmax(0,1fr)}
+.aviso{min-height:0}
+.capa h1{font-size:min(17.5vw,20vh)}
+.passo{grid-template-columns:minmax(0,34vw) minmax(0,1fr);width:100%}
+.cofre{aspect-ratio:auto;min-height:500px}.painel{inset:14px;padding:18px}.painel button{padding-inline:.6em;font-size:1rem}
+#adesivos{grid-template-columns:repeat(4,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Seções"><a href="#brincar">Jogar</a><a href="#como">Como funciona</a><a href="#adultos">Adultos</a></nav>
+
+<header class="topo" id="topo">
+  <canvas id="ceu" aria-hidden="true"></canvas>
+  <div class="capa">
+    <h1><span>Lápis</span> <span>Voador</span></h1>
+    <p>A videochamada em que as crianças desenham juntas, por cima dos rostos. O lápis voa de uma para outra, e cada uma espera a sua vez.</p>
+    <a class="papel" href="#brincar">Experimentar agora</a>
+  </div>
+  <div class="floresta" id="mata1" aria-hidden="true"></div>
+  <div class="lapisao" id="lapisao" aria-hidden="true"></div>
+</header>
+
+<main>
+<section id="brincar"><div class="largo jogo">
+  <div class="palco" id="palco">
+    <div class="janelas" id="janelas"></div>
+    <canvas id="folha" aria-label="Folha para desenhar"></canvas>
+    <div class="vez" id="vez" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><circle id="anel" cx="30" cy="30" r="25" pathLength="100"/></svg><div id="lapisVez"></div></div>
+  </div>
+  <div class="lado">
+    <h2>Pegue o lápis</h2>
+    <p class="aviso" id="aviso" role="status"></p>
+    <div class="vidro" id="estojo">
+      <div class="linha" id="pinceis" role="group" aria-label="Ferramentas"></div>
+      <div class="linha" id="adesivos" role="group" aria-label="Adesivos"></div>
+      <div class="linha" id="cores" role="group" aria-label="Cores"></div>
+      <div class="linha"><button class="papel menor" id="passar">Passar o lápis</button><button class="papel menor" id="limpar" style="background:#fff;box-shadow:0 5px 0 #d9c3d2">Limpar</button></div>
+    </div>
+    <p class="nota">Aqui os outros três são bichos do computador. Numa chamada de verdade, cada janela é o rosto de uma criança. As chamadas ainda estão em teste e não abriram para o público.</p>
+  </div>
+</div></section>
+
+<section id="como"><div class="largo">
+  <h2>Do convite ao desenho</h2>
+  <div class="trilha" id="trilha">
+    <svg aria-hidden="true"><path id="fio" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/></svg>
+    <article class="passo"><div class="cena" id="cena1" style="background:var(--goiaba)"></div><div><h3>Um adulto cria a sala</h3><p>E manda o link para até três pessoas. Ninguém precisa fazer cadastro.</p></div></article>
+    <article class="passo"><div class="cena dupla" id="cena2" style="background:#4c9bf5"></div><div><h3>Cada criança escolhe um bicho</h3><p>Ele aparece quando a câmera está desligada e veste o desenho no final.</p></div></article>
+    <article class="passo"><div class="cena" id="cena3" style="background:#8a5cf0"></div><div><h3>O lápis voa sozinho</h3><p>Um anel mostra o tempo acabando. Quando fecha, a vez é da próxima, sem ninguém tomar da mão de ninguém.</p></div></article>
+    <div id="guia" aria-hidden="true"></div>
+  </div>
+</div></section>
+
+<section id="adultos"><div class="largo dupla-col">
+  <div>
+    <h2>Menos briga pela vez, mais conversa</h2>
+    <ul class="ganhos" id="ganhos"></ul>
+  </div>
+  <div class="cofre" id="cofre">
+    <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90q150-80 300 0t300 0v120H0z" fill="#0f4f41"/></svg>
+    <button id="cadeado" aria-label="Segure por 2 segundos para abrir o espaço do adulto"></button>
+    <p>Segure o cadeado por 2 segundos</p>
+    <div class="painel" id="painel"></div>
+  </div>
+</div></section>
+</main>
+
+<footer>
+  <h2>De quem é a vez agora?</h2>
+  <a class="papel" href="#brincar">É a minha!</a>
+  <p class="miudo">Bichos, adesivos e ícones desenhados para o Lápis Voador.<br>Letras Chango e Grandstander, de licença aberta.</p>
+  <div class="floresta" id="mata2" aria-hidden="true"></div>
+</footer>
+
+<script type="module">
+import { ANIMALS, STICKERS, ICON, PENCIL, animal, sticker, foliage } from './art.js';
+import { Board } from './draw.js';
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Mata e bichos espiando
+const jungle = (list) => foliage('fundo') + list.map(([k, x, b], i) => `<div class="espia" style="left:${x}%;bottom:${b}%;animation-delay:${.15 + i * .09}s">${animal(k)}</div>`).join('') + foliage('frente');
+$('mata1').innerHTML = jungle([['tatu', 9, 30], ['capivara', 30, 22], ['arara', 52, 44], ['onca', 73, 32], ['sapo', 92, 18]]);
+$('mata2').innerHTML = jungle([['preguica', 16, 34], ['sapo', 40, 20], ['capivara', 63, 34], ['arara', 86, 30]]);
+addEventListener('pointermove', (e) => {
+  for (const p of document.querySelectorAll('.pupila')) {
+    const r = p.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    const a = Math.atan2(e.clientY - r.y, e.clientX - r.x);
+    p.style.transform = `translate(${Math.cos(a) * 2.6}px,${Math.sin(a) * 2.6}px)`;
+  }
+}, { passive: true });
+
+// Céu que aceita desenho
+{
+  const top = $('topo'), c = $('ceu'), pen = $('lapisao'), sky = new Board(c, 10, 10);
+  pen.innerHTML = PENCIL;
+  let W, H, id, n = 0, down = false, intro = true;
+  const fit = () => { const d = Math.min(devicePixelRatio, 2); W = top.clientWidth; H = top.clientHeight; sky.resize(W * d, H * d); };
+  fit(); new ResizeObserver(fit).observe(top);
+  const inks = ['#ffc52e', '#ffffff', '#8a5cf0', '#2fb5a8', '#ff7a2f'];
+  const place = (x, y) => { pen.style.transform = `translate(${x}px,${y - pen.offsetHeight / 2}px) rotate(-32deg)`; };
+  const start = (x, y) => {
+    const color = inks[n % inks.length];
+    pen.style.setProperty('--tinta', color);
+    if (sky.ops.length > 40) { sky.ops.splice(0, 10); sky.redraw(); }
+    sky.add({ id: id = `c${n++}`, tool: 'giz', color, size: clamp(16 / Math.min(W, H), .012, .04), pts: [x / W, y / H] });
+  };
+  const wide = W > H;
+  const path = (t) => wide ? [W * (.98 - .36 * t + .09 * Math.sin(t * 9)), H * (.18 + .3 * t + .13 * Math.cos(t * 9))] : [W * (.95 - .5 * t + .13 * Math.sin(t * 8)), H * (.66 + .02 * t + .03 * Math.cos(t * 8))];
+  start(...path(0));
+  const loop = id;
+  let i = 0;
+  const step = (k) => { while (k-- && i <= 90) { const p = path(i++ / 90); sky.extend(loop, [p[0] / W, p[1] / H]); if (intro) place(...p); } };
+  if (calm) step(91); else (function f() { step(2); if (i <= 90) requestAnimationFrame(f); })();
+  const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.x, e.clientY - r.y]; };
+  top.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' ? !down : !e.movementX && !e.movementY) return; intro = false; place(...at(e)); });
+  c.addEventListener('pointerdown', (e) => { down = true; intro = false; if (e.pointerType !== 'touch') c.setPointerCapture(e.pointerId); start(...at(e)); place(...at(e)); });
+  c.addEventListener('pointermove', (e) => { if (down) { const [x, y] = at(e); sky.extend(id, [x / W, y / H]); } });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { down = false; });
+}
+
+// Jogo de demonstração: você e três bichos revezando
+{
+  const board = new Board($('folha')), sheet = $('folha'), stage = $('palco');
+  const who = [['onca', 'Você', '#2fb5a8'], ['sapo', 'Sapo', '#ff7a2f'], ['arara', 'Arara', '#4c9bf5'], ['preguica', 'Preguiça', '#f2647a']];
+  $('janelas').innerHTML = who.map(([k, n, c]) => `<div class="janela" style="background:${c}">${animal(k)}<b>${n}</b></div>`).join('');
+  $('lapisVez').innerHTML = PENCIL;
+  const MINE = 20000, THEIRS = 4200;
+  let turn = 0, left = MINE, last = 0, seen = false, began = false, serial = 0, live = null, pos = null, bot = null;
+  const pen = { tool: 'giz', color: '#ffc52e', sticker: 'coroa' };
+
+  // O que cada bicho sabe desenhar
+  const curve = (tool, color, size, f) => ({ tool, color, size, f });
+  const seal = (kind, x, y, size, rot = 0) => ({ kind, x, y, size, rot });
+  const tricks = [
+    [[curve('arcoiris', '#ffffff', .03, (u) => [.07 + .28 * u, .2 - .15 * Math.sin(u * Math.PI)])], [seal('oculos', .25, .235, .2)], [seal('coracao', .43, .1, .1, .2), seal('coracao', .07, .1, .08, -.2)]],
+    [[seal('bigode', .25, .345, .15)], [seal('festa', .75, .075, .15)], [curve('giz', '#ffffff', .026, (u) => [.56 + .38 * u, .94 + .025 * Math.sin(u * 25)])]],
+    [[seal('coroa', .25, .57, .16)], [curve('giz', '#ffc52e', .024, (u) => [.75 + .2 * Math.cos(u * 12.6) * (1 - u * .15), .77 + .2 * Math.sin(u * 12.6) * (1 - u * .15)])], [seal('estrela', .57, .57, .1, -.2), seal('estrela', .93, .57, .1, .2), seal('raio', .56, .9, .1)]],
+  ];
+  const used = [0, 0, 0];
+
+  function show() {
+    const t = $('janelas').children[turn], v = $('vez');
+    const x = t.offsetLeft + t.offsetWidth - v.offsetWidth - 8, y = t.offsetTop + 8;
+    stage.style.setProperty('--dono', turn ? '#fff0' : who[0][2]);
+    v.style.setProperty('--tinta', who[turn][2]);
+    v.style.transform = `translate(${x}px,${y}px)`;
+    if (pos && pos.turn !== turn && !calm) {
+      const lift = stage.offsetHeight * .22;
+      v.animate(Array.from({ length: 13 }, (_, i) => { const k = i / 12, a = Math.sin(k * Math.PI); return { transform: `translate(${pos.x + (x - pos.x) * k - a * lift * .6}px,${pos.y + (y - pos.y) * k - a * lift * .35}px) rotate(${k * 360}deg) scale(${1 + a * .9})` }; }), { duration: 850, easing: 'cubic-bezier(.45,.05,.35,1)' });
+    }
+    pos = { turn, x, y };
+    $('estojo').classList.toggle('espera', turn !== 0); $('estojo').inert = turn !== 0;
+    say();
+  }
+  function say() {
+    const t = turn ? `${who[turn][1]} está com o lápis. ${turn === 3 ? 'Você é o próximo!' : 'Espere a sua vez.'}` : !began ? 'É a sua vez! Desenhe por cima dos bichos.' : left < 6000 ? 'Termina seu desenho!' : 'É a sua vez!';
+    if ($('aviso').textContent !== t) $('aviso').textContent = t;
+  }
+  function next() {
+    live = null;
+    turn = (turn + 1) % 4; left = turn ? THEIRS : MINE;
+    if (board.ops.length > 45) { board.ops.splice(0, 12); board.redraw(); }
+    bot = turn ? { list: tricks[turn - 1][used[turn - 1]++ % 3], done: 0, op: null } : null;
+    show();
+  }
+  function play(p) { // p: 0 a 1 dentro da vez do bicho
+    const n = bot.list.length, i = Math.min(n - 1, Math.floor(p * n)), it = bot.list[i], u = clamp(p * n - i, 0, 1);
+    if (bot.done > i) return;
+    if (it.kind) { if (u > .35 || i < n - 1) { board.add({ id: `b${serial++}`, ...it }); bot.done = i + 1; } return; }
+    bot.op ??= { id: `b${serial++}`, k: -1 };
+    for (const to = Math.floor(u * 60); bot.op.k < to;) {
+      const pt = it.f(++bot.op.k / 60);
+      if (!bot.op.k) board.add({ id: bot.op.id, tool: it.tool, color: it.color, size: it.size, pts: pt }); else board.extend(bot.op.id, pt);
+    }
+  }
+  requestAnimationFrame(function tick(now) {
+    const dt = Math.min(100, now - last); last = now;
+    if (seen && began) {
+      left -= dt;
+      if (bot) play(clamp(((1 - left / THEIRS) - .24) / .62, 0, 1));
+      say();
+      if (left <= 0) next();
+    }
+    $('anel').style.strokeDashoffset = 100 - clamp(left / (turn ? THEIRS : MINE), 0, 1) * 100;
+    requestAnimationFrame(tick);
+  });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: .3 }).observe(stage);
+  new ResizeObserver(() => { pos = null; show(); }).observe(stage);
+
+  const at = (e) => { const r = sheet.getBoundingClientRect(); return [clamp((e.clientX - r.x) / r.width, 0, 1), clamp((e.clientY - r.y) / r.height, 0, 1)]; };
+  sheet.addEventListener('pointerdown', (e) => {
+    if (turn) { $('vez').animate([{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '14deg' }, { rotate: '0deg' }], 300); return; }
+    began = true; e.preventDefault(); sheet.setPointerCapture(e.pointerId);
+    const p = at(e), id = `v${serial++}`;
+    if (pen.tool === 'adesivo') return board.add({ id, kind: pen.sticker, x: p[0], y: p[1], size: .2, rot: 0 });
+    live = { id, p }; board.add({ id, tool: pen.tool, color: pen.color, size: .028, pts: [...p] });
+  });
+  sheet.addEventListener('pointermove', (e) => {
+    if (!live) return;
+    for (const c of e.getCoalescedEvents?.() ?? [e]) { const p = at(c); if (Math.hypot(p[0] - live.p[0], p[1] - live.p[1]) > .003) { board.extend(live.id, p); live.p = p; } }
+  });
+  for (const t of ['pointerup', 'pointercancel']) sheet.addEventListener(t, () => { live = null; });
+
+  const sync = () => {
+    for (const [box, v] of [['pinceis', pen.tool], ['cores', pen.color], ['adesivos', pen.tool === 'adesivo' ? pen.sticker : '']]) for (const b of $(box).children) b.setAttribute('aria-pressed', b.value === v);
+    $('pinceis').style.setProperty('--tinta', pen.color);
+  };
+  const add = (box, cls, value, label, html, pick) => { const b = document.createElement('button'); Object.assign(b, { type: 'button', className: cls, value, title: label, ariaLabel: label, innerHTML: html, onclick: () => { pick(); sync(); } }); $(box).append(b); return b; };
+  for (const [k, l] of [['giz', 'Giz de cera'], ['caneta', 'Canetinha'], ['arcoiris', 'Arco-íris'], ['borracha', 'Borracha']]) add('pinceis', 'ferr', k, l, ICON[k], () => { pen.tool = k; });
+  for (const k of Object.keys(STICKERS)) add('adesivos', 'ferr', k, STICKERS[k][0], sticker(k), () => { pen.tool = 'adesivo'; pen.sticker = k; });
+  for (const [c, l] of [['#ffffff', 'Branco'], ['#ffc52e', 'Amarelo'], ['#f2415f', 'Vermelho'], ['#ff9ecb', 'Rosa'], ['#8a5cf0', 'Roxo'], ['#3f8ff0', 'Azul'], ['#3fae52', 'Verde'], ['#2a1238', 'Preto']]) add('cores', 'cor', c, l, '', () => { pen.color = c; if (!['giz', 'caneta'].includes(pen.tool)) pen.tool = 'giz'; }).style.setProperty('--c', c);
+  $('passar').onclick = () => { began = true; next(); };
+  $('limpar').onclick = () => { live = null; board.clear(); };
+  sync();
+}
+
+// Trilha: o lápis risca o caminho conforme a página rola
+{
+  $('cena1').innerHTML = animal('capivara'); $('cena3').innerHTML = animal('tatu');
+  $('cena2').innerHTML = ['onca', 'sapo', 'arara', 'preguica'].map(animal).join('');
+  $('guia').innerHTML = PENCIL; $('guia').style.setProperty('--tinta', '#f2647a');
+  const box = $('trilha'), line = $('fio');
+  let len = 0;
+  const build = () => {
+    const s = [...box.querySelectorAll('.cena')].map((c) => { const p = c.parentElement; return [p.offsetLeft + c.offsetLeft + c.offsetWidth / 2, p.offsetTop + c.offsetTop, c.offsetHeight]; });
+    let d = '';
+    s.forEach(([x, y, h], i) => { if (!i) d = `M${x} ${y + h / 2}`; else { const [a, b, g] = s[i - 1], y0 = b + g / 2, m = (y + h / 2 - y0) / 2; d += `C${a} ${y0 + m * 1.5} ${x} ${y0 + m * .5} ${x} ${y + h / 2}`; } });
+    const [x, y, h] = s.at(-1);
+    d += `c0 ${h * .7} ${box.clientWidth * .25} ${h * .75} ${box.clientWidth * .34} ${h * .58}`;
+    line.setAttribute('d', d); len = line.getTotalLength(); line.style.strokeDasharray = len; move();
+  };
+  const move = () => {
+    const r = box.getBoundingClientRect(), t = calm ? 1 : clamp((innerHeight * .62 - r.top) / r.height, 0, 1);
+    const p = line.getPointAtLength(len * t);
+    line.style.strokeDashoffset = len * (1 - t);
+    $('guia').style.transform = `translate(${p.x}px,${p.y - $('guia').offsetHeight / 2}px) rotate(-38deg)`;
+  };
+  new ResizeObserver(build).observe(box);
+  addEventListener('scroll', move, { passive: true });
+}
+
+// Para adultos
+$('ganhos').innerHTML = [
+  ['coracao', 'A distância vira brincadeira', 'Primos, amigos e avós fazem algo juntos, em vez de só olhar para a tela.'],
+  ['estrela', 'Esperar a vez fica fácil de entender', 'A criança vê o tempo no anel e sabe quem é o próximo. Quem passa a vez é o lápis, não o adulto.'],
+  ['oculos', 'Você decide quem entra', 'Só entra quem tem o link. Dá para trancar a sala, silenciar e remover alguém.'],
+  ['folha', 'Nada é gravado', 'A chamada não fica guardada. No desenho final, os bichos entram no lugar dos rostos.'],
+].map(([k, t, d]) => `<li>${sticker(k)}<div><h3>${t}</h3><p>${d}</p></div></li>`).join('');
+{
+  const lock = $('cadeado'), panel = $('painel'), safe = $('cofre');
+  lock.innerHTML = ICON.lock; panel.inert = true;
+  panel.innerHTML = '<h3>Espaço do adulto</h3><p>Tempo de cada vez</p><div class="linha" data-um>' + ['20 s', '45 s', '1 min', '2 min'].map((t, i) => `<button type="button" aria-pressed="${i === 1}">${t}</button>`).join('') + '</div><p>Como desenhar</p><div class="linha" data-um><button type="button" aria-pressed="true">Um de cada vez</button><button type="button" aria-pressed="false">Todos juntos</button></div><p>Sala</p><div class="linha"><button type="button" aria-pressed="false">Trancar</button><button type="button" aria-pressed="false">Pausar</button><button type="button" data-fecha>Fechar</button></div>';
+  let t0 = 0;
+  const run = () => {
+    if (!t0) return;
+    const p = Math.min(1, (performance.now() - t0) / 2000);
+    lock.style.setProperty('--p', `${p * 100}%`);
+    if (p < 1) return requestAnimationFrame(run);
+    t0 = 0; safe.classList.add('aberto'); panel.inert = false;
+  };
+  const off = () => { t0 = 0; lock.style.setProperty('--p', '0%'); };
+  const on = (e) => { if (e.type === 'keydown' && (e.repeat || ![' ', 'Enter'].includes(e.key))) return; e.preventDefault(); t0 = performance.now(); run(); };
+  for (const t of ['pointerdown', 'keydown']) lock.addEventListener(t, on);
+  for (const t of ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur']) lock.addEventListener(t, off);
+  lock.addEventListener('contextmenu', (e) => e.preventDefault());
+  panel.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if ('fecha' in b.dataset) { safe.classList.remove('aberto'); panel.inert = true; off(); return; }
+    const group = b.closest('[data-um]');
+    if (group) for (const x of group.children) x.setAttribute('aria-pressed', x === b); else b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+  };
+}
+</script>
+</body>
+</html>

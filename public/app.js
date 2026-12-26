@@ -72,7 +72,7 @@ function startLanding() {
   }
   const c = $('ceu');
   $('inicio').addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch' && !e.buttons) return;
+    if (e.pointerType === 'touch' ? !e.buttons : !e.movementX && !e.movementY) return;
     intro = false; place(e.clientX, e.clientY);
   });
   let down = false;
