@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lápis Voador</title>
+<meta name="description" content="Videochamada em que as crianças desenham juntas e aprendem a passar a vez.">
+<meta name="theme-color" content="#f2647a">
+<link rel="icon" href="/icon.svg"><link rel="manifest" href="/app.webmanifest">
+<link rel="preload" href="/fonts/chango.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body data-tela="inicio">
+
+<main id="inicio" class="tela">
+  <canvas id="ceu" aria-hidden="true"></canvas>
+  <div class="capa">
+    <h1><span>Lápis</span> <span>Voador</span></h1>
+    <p>Uma videochamada para as crianças desenharem juntas, por cima dos rostos. O lápis voa de mão em mão, e cada uma espera a sua vez.</p>
+    <button class="papel grande" id="criar">Criar sala</button>
+  </div>
+  <div class="floresta" id="floresta" aria-hidden="true"></div>
+  <div class="lapisao" id="lapisao" aria-hidden="true"></div>
+</main>
+
+<main id="preparo" class="tela" hidden>
+  <form class="ficha" id="ficha">
+    <div class="espelho" id="espelho">
+      <div class="bicho" id="previaBicho"></div>
+      <video id="previa" muted playsinline autoplay></video>
+      <p id="avisoMidia" role="status">Permita a câmera e o microfone para aparecer na chamada.</p>
+    </div>
+    <div class="campos">
+      <h2 id="tituloPreparo">Quem vai desenhar?</h2>
+      <label class="nome">Apelido <input id="nome" maxlength="14" autocomplete="off" enterkeyhint="done" required></label>
+      <fieldset><legend>Seu bicho</legend><div class="bichos" id="bichos"></div></fieldset>
+      <fieldset><legend>Sua cor</legend><div class="cores" id="coresPerfil"></div></fieldset>
+      <button class="papel grande" id="entrar">Entrar</button>
+      <p class="miudo">Nada é gravado. A sala some quando todos saem.</p>
+    </div>
+  </form>
+</main>
+
+<main id="sala" class="tela" hidden>
+  <header class="faixa" id="faixa">
+    <div class="rosto" id="faixaBicho"></div>
+    <p id="faixaTexto" role="status" aria-live="polite"></p>
+    <button class="papel" id="convidar">Convidar</button>
+  </header>
+  <section class="palco" id="palco" aria-label="Chamada e desenho">
+    <div class="janelas" id="janelas"></div>
+    <canvas id="folha" aria-label="Folha de desenho"></canvas>
+    <div class="etiquetas" id="etiquetas"></div>
+    <div class="fantasma" id="fantasma" hidden></div>
+    <div class="vez" id="vez" hidden>
+      <svg class="anel" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle id="anel" cx="30" cy="30" r="25" pathLength="100"/></svg>
+      <div id="lapisVez"></div>
+    </div>
+  </section>
+  <aside class="estojo" id="estojo">
+    <div class="espera" id="espera"></div>
+    <div class="ferramentas" id="ferramentas">
+      <div class="linha" id="pinceis" role="group" aria-label="Ferramentas"></div>
+      <div class="linha cores" id="cores" role="group" aria-label="Cores"></div>
+      <div class="linha adesivos" id="adesivos" role="group" aria-label="Adesivos" hidden></div>
+      <div class="linha">
+        <div class="grupo" id="tamanhos" role="group" aria-label="Tamanho"></div>
+        <button class="botao" id="desfazer" aria-label="Desfazer"></button>
+        <button class="papel passar" id="passar"></button>
+      </div>
+    </div>
+    <div class="linha fixos">
+      <button class="botao" id="mic"></button>
+      <button class="botao" id="cam"></button>
+      <button class="botao segurar" id="adulto" aria-label="Espaço do adulto: segure por 2 segundos"></button>
+      <span class="miudo" id="dicaAdulto">Adulto: segure o cadeado</span>
+    </div>
+  </aside>
+  <dialog id="painel" aria-labelledby="painelTitulo"></dialog>
+</main>
+
+<main id="fim" class="tela" hidden>
+  <div class="ficha final">
+    <figure><img id="obra" alt="O desenho de vocês"></figure>
+    <div class="campos">
+      <h2 id="fimTitulo"></h2>
+      <p id="fimTexto"></p>
+      <button class="papel grande" id="salvar">Salvar desenho</button>
+      <button class="papel claro" id="voltar"></button>
+    </div>
+  </div>
+</main>
+
+<div id="recado" role="status" aria-live="polite"></div>
+<noscript>O Lápis Voador precisa de JavaScript para funcionar.</noscript>
+</body>
+</html>

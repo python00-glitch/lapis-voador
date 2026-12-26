@@ -1,0 +1,1 @@
+{ "name": "Lápis Voador", "short_name": "Lápis Voador", "lang": "pt-BR", "start_url": "/", "display": "standalone", "background_color": "#f2647a", "theme_color": "#f2647a", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

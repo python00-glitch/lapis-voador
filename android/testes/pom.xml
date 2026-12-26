@@ -1,0 +1,19 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>app.lapisvoador</groupId><artifactId>testes</artifactId><version>1</version>
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source><maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <repositories><repository><id>google</id><url>https://dl.google.com/dl/android/maven2</url></repository></repositories>
+  <dependencies>
+    <dependency><groupId>app.lapisvoador</groupId><artifactId>app</artifactId><version>1</version><scope>system</scope><systemPath>${project.basedir}/../build/classes.jar</systemPath></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all</artifactId><version>14-robolectric-10818077</version><scope>provided</scope></dependency>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.13</version><scope>test</scope>
+      <exclusions><exclusion><groupId>androidx.test</groupId><artifactId>monitor</artifactId></exclusion><exclusion><groupId>androidx.test.espresso</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+    <dependency><groupId>androidx.test</groupId><artifactId>monitor</artifactId><version>1.7.2</version><scope>system</scope><systemPath>${project.basedir}/../.cache/monitor.jar</systemPath></dependency>
+    <dependency><groupId>androidx.test.espresso</groupId><artifactId>idling</artifactId><version>3.6.1</version><scope>system</scope><systemPath>${project.basedir}/../.cache/idling.jar</systemPath></dependency>
+  </dependencies>
+  <build><plugins><plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version></plugin></plugins></build>
+</project>

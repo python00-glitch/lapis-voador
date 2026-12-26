@@ -1,0 +1,8 @@
+node_modules
+.env
+test/shots
+
+android/build/
+android/.cache/
+android/chave/
+android/testes/target/

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Lápis Voador</string>
+  <!-- Endereço https do app publicado. Vazio: o app pede o link na primeira vez. -->
+  <string name="servidor" translatable="false"></string>
+  <color name="goiaba">#F2647A</color>
+  <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:colorPrimary">#F2647A</item>
+    <item name="android:colorAccent">#2A1238</item>
+    <item name="android:statusBarColor">#2A1238</item>
+    <item name="android:navigationBarColor">#2A1238</item>
+    <item name="android:windowBackground">@color/goiaba</item>
+  </style>
+</resources>
