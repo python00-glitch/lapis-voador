@@ -2,6 +2,7 @@
 export class Mesh {
   constructor({ send, onStream, onPose }) {
     Object.assign(this, { send, onStream, onPose, stream: null, ice: [], peers: new Map() });
+    setInterval(() => this.cuida(), 2000);
   }
 
   open(id, caller) {
@@ -40,6 +41,23 @@ export class Mesh {
     for (const { canal } of this.peers.values()) if (canal.readyState === 'open' && canal.bufferedAmount < 2000) canal.send(txt);
   }
 
+  // De 2 em 2 segundos mede cada ligação e ajusta o vídeo: em rede fraca, menor e fluido em vez de travado; a voz vem primeiro.
+  async cuida() {
+    for (const [id, p] of this.peers) {
+      if (p.pc.connectionState !== 'connected') continue;
+      try {
+        const m = mede(await p.pc.getStats(), p.antes);
+        if (this.peers.get(id) !== p) continue;
+        p.antes = m; p.rede = m;
+        const nivel = proximoNivel(p, m);
+        const chave = `${nivel}/${this.peers.size}`;
+        if (chave === p.chave) continue;
+        p.nivel = nivel; p.chave = chave;
+        for (const s of p.pc.getSenders()) if (s.track) await ajusta(s, NIVEIS[nivel], this.peers.size);
+      } catch { /* tenta de novo na próxima volta */ }
+    }
+  }
+
   signal(id, data) {
     const peer = this.peers.get(id) ?? this.open(id, false);
     const { pc } = peer;
@@ -65,6 +83,41 @@ export class Mesh {
     p.pc.close(); this.peers.delete(id);
   }
   closeAll() { for (const id of [...this.peers.keys()]) this.close(id); }
+}
+
+// [bits por segundo, dividir o tamanho por, quadros por segundo]
+export const NIVEIS = [[900_000, 1, 24], [400_000, 1.5, 20], [180_000, 2.5, 15]];
+
+export function mede(stats, antes) {
+  const todos = [...stats.values()], acha = (t, f = () => true) => todos.find((s) => s.type === t && f(s));
+  const par = stats.get(acha('transport')?.selectedCandidatePairId) ?? acha('candidate-pair', (s) => s.nominated && s.state === 'succeeded');
+  const pontas = [stats.get(par?.localCandidateId), stats.get(par?.remoteCandidateId)];
+  const volta = acha('remote-inbound-rtp', (s) => s.kind === 'video'), chega = acha('inbound-rtp', (s) => s.kind === 'video');
+  const perdidos = chega?.packetsLost ?? 0, recebidos = chega?.packetsReceived ?? 0;
+  const dp = perdidos - (antes?.perdidos ?? perdidos), dr = recebidos - (antes?.recebidos ?? recebidos);
+  return {
+    turn: pontas.some((c) => c?.candidateType === 'relay'), tcp: pontas[0]?.relayProtocol === 'tcp' || pontas[0]?.relayProtocol === 'tls',
+    demora: Math.round((par?.currentRoundTripTime ?? 0) * 1000), cabe: par?.availableOutgoingBitrate ?? Infinity,
+    perdaIda: volta?.fractionLost ?? 0, perdaVolta: dp > 0 ? dp / (dp + dr) : 0, perdidos, recebidos,
+  };
+}
+// Piora na hora; só melhora depois de 5 medidas boas seguidas, para a imagem não ficar mudando de tamanho.
+export function proximoNivel(p, m) {
+  const agora = p.nivel ?? 0;
+  const pede = m.perdaIda > 0.1 || m.cabe < 250_000 ? 2 : m.perdaIda > 0.04 || m.cabe < 550_000 ? 1 : 0;
+  if (pede > agora) { p.boas = 0; return pede; }
+  p.boas = pede < agora ? (p.boas ?? 0) + 1 : 0;
+  if (p.boas < 5) return agora;
+  p.boas = 0; return agora - 1;
+}
+async function ajusta(sender, [bits, menor, quadros], pessoas) {
+  const q = sender.getParameters(), e = q.encodings?.[0];
+  if (!e) return;
+  if (sender.track.kind === 'audio') { e.priority = e.networkPriority = 'high'; e.maxBitrate = 32_000; } else {
+    q.degradationPreference = 'maintain-framerate';
+    e.maxBitrate = Math.round(bits / Math.max(1, pessoas * 0.75)); e.scaleResolutionDownBy = menor; e.maxFramerate = quadros;
+  }
+  await sender.setParameters(q);
 }
 
 const VIDEO = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } };

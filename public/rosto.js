@@ -13,7 +13,7 @@ export class Rastro {
     if (!this.obra) {
       try { this.obra = new Worker('/rosto-worker.js', { type: 'module' }); } catch { return this.desiste('sem worker'); }
       this.obra.onmessage = ({ data }) => {
-        this.ocupado = false;
+        this.ocupado = false; this.custo = (this.custo ?? 0) * 0.8 + (performance.now() - this.saiu) * 0.2;
         if (data.erro) return this.desiste(data.erro);
         if (this.ligado && data.pose) this.aoVer(data.pose);
       };
@@ -24,10 +24,11 @@ export class Rastro {
   desiste(por) { console.info('Sem acompanhar o rosto:', por); this.falhou = true; this.ligado = false; clearTimeout(this.t); this.obra?.terminate(); }
   async passo() {
     if (!this.ligado) return;
-    this.t = setTimeout(() => this.passo(), 50);
+    // Aparelho lento mede menos vezes: sobra força para o vídeo.
+    this.t = setTimeout(() => this.passo(), Math.max(50, Math.min(200, (this.custo ?? 0) * 1.5)));
     const v = this.video;
     if (this.ocupado || document.hidden || v.readyState < 2 || !v.videoWidth) return;
-    this.ocupado = true;
+    this.ocupado = true; this.saiu = performance.now();
     try {
       const foto = await createImageBitmap(v);
       this.obra.postMessage({ foto, t: performance.now(), comCorpo: this.comCorpo }, [foto]);

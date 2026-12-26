@@ -18,6 +18,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.text.InputType;
 import android.util.Base64;
+import android.graphics.Rect;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -171,7 +172,7 @@ public class MainActivity extends Activity {
     // ---------- o app ----------
     private void closeWeb() {
         if (web == null) return;
-        web.stopLoading(); web.destroy(); web = null; pending = null; cheia = false; barras();
+        web.stopLoading(); web.destroy(); web = null; pending = null; cheia = false; barras(); travar(false);
     }
 
     private void open(String url) {
@@ -256,6 +257,7 @@ public class MainActivity extends Activity {
 
     // Um toque sem querer em "voltar" não derruba a chamada.
     @Override public void onBackPressed() {
+        if (sala) { toast("Para sair da sala, toque no lápis e segure o cadeado."); return; }
         long now = System.currentTimeMillis();
         if (web == null || now - lastBack < 2000) { super.onBackPressed(); return; }
         lastBack = now;
@@ -270,11 +272,37 @@ public class MainActivity extends Activity {
     // Durante a chamada, as barras do sistema somem; um deslize na borda traz de volta por um instante.
     private boolean cheia;
     private void barras() {
-        getWindow().getDecorView().setSystemUiVisibility(!cheia ? 0 : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+        final View tela = getWindow().getDecorView();
+        // Em tela cheia, um traço que começa na borda é desenho, não o gesto de voltar.
+        if (Build.VERSION.SDK_INT >= 29) tela.setSystemGestureExclusionRects(cheia
+            ? java.util.Collections.singletonList(new Rect(0, 0, tela.getWidth(), tela.getHeight())) : new ArrayList<Rect>());
+        tela.setSystemUiVisibility(!cheia ? 0 : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
     }
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) barras(); }
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        getWindow().getDecorView().post(new Runnable() { @Override public void run() { barras(); } });
+    }
+
+    // Fixação de tela do Android: ele mostra um aviso e a pessoa confirma. Sair do app fica bloqueado até soltar.
+    private boolean sala;
+    boolean travada() {
+        return ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE;
+    }
+    private void travar(boolean sim) {
+        sala = sim;
+        try {
+            if (sim && !travada()) startLockTask(); else if (!sim && travada()) stopLockTask();
+        } catch (RuntimeException e) { /* o app não está na frente ou o aparelho não deixa: segue sem travar */ }
+    }
+
     final class Bridge {
+        @JavascriptInterface public boolean travada() { return MainActivity.this.travada(); }
+        @JavascriptInterface public void travar(final boolean sim) {
+            runOnUiThread(new Runnable() { @Override public void run() { MainActivity.this.travar(sim); } });
+        }
+
         @JavascriptInterface public void telaCheia(final boolean sim) {
             runOnUiThread(new Runnable() { @Override public void run() { cheia = sim; barras(); } });
         }

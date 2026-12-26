@@ -172,6 +172,25 @@ function telaCheia(on) {
   if (matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
 }
 
+// Trava: dentro da sala, arrastar da borda ou tocar em voltar não tira a criança do jogo.
+// No app Android é a fixação de tela do próprio sistema (ele pede um OK). No navegador só dá para segurar o voltar e refazer a tela cheia.
+const App = window.LapisAndroid, naSala = () => !!me && !over;
+let travaPedida = false;
+function trava() {
+  if (!naSala() || $('painel').open) return;
+  if (App) { if (!travaPedida) { travaPedida = true; App.travar?.(true); } return; }
+  if (!history.state?.sala) history.pushState({ sala: 1 }, '');
+}
+function destrava() { if (App?.travada?.()) { App.travar(false); travaPedida = false; } }
+addEventListener('popstate', () => {
+  if (!naSala()) return;
+  history.pushState({ sala: 1 }, '');
+  toast('Você continua na sala. Para sair, abra o lápis e segure o cadeado.');
+});
+addEventListener('beforeunload', (e) => { if (naSala() && !App) e.preventDefault(); });
+$('sala').addEventListener('pointerup', () => { if (!App && naSala()) { trava(); if (!document.fullscreenElement) telaCheia(true); } });
+$('painel').addEventListener('close', trava);
+
 function connect() {
   const key = (c) => `sala:${c}`;
   const seat = code ? store(sessionStorage, key(code)) : null;
@@ -184,7 +203,7 @@ function connect() {
     if (m.t === 'welcome') {
       code = m.code; me = m.id; tries = 0;
       store(sessionStorage, key(code), { id: m.id, token: m.token });
-      history.replaceState(null, '', `/s/${code}`);
+      history.replaceState(history.state, '', `/s/${code}`);
       mesh.closeAll(); mesh.stream = media; mesh.ice = m.ice;
       if (mesh.soTurn && !m.ice.some((s) => String(s.urls).includes('turn:'))) toast('O TURN não está ligado neste servidor. Confira os três campos no Render.');
       desenho.set(m.ops); live = null;
@@ -245,6 +264,7 @@ function onState(s) {
   if ($('painel').open) renderPanel();
   if (!$('gaveta').hidden) sincroniza();
   if (first && s.host === me && s.people.length === 1 && !invited) { invited = true; openPanel(true); }
+  if (first) trava();
 }
 
 // ---------------- pessoas ----------------
@@ -621,13 +641,21 @@ const admin = (what, value, id) => send({ t: 'admin', do: what, value, id });
 
 async function shareLink() {
   const url = `${location.origin}/s/${code}`;
-  if (window.LapisAndroid) return LapisAndroid.share(`Vem desenhar com a gente! ${url}`);
+  if (App) destrava(); // com a tela fixada o Android não abre o WhatsApp; ela volta a travar ao fechar o convite
+  if (App) return App.share(`Vem desenhar com a gente! ${url}`);
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title: 'Lápis Voador', text: 'Vem desenhar com a gente!', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(url); toast('Link copiado. Mande para quem vai desenhar.'); $('painel').close(); } catch { $('painel').querySelector('.link input')?.select(); toast('Copie o link selecionado.'); }
 }
 
+function redeDe(id) {
+  const r = mesh.peers.get(id)?.rede;
+  if (!r) return 'ainda ligando o vídeo.';
+  const perda = Math.max(r.perdaIda, r.perdaVolta);
+  const nota = perda > 0.08 || r.demora > 400 ? 'ruim' : perda > 0.03 || r.demora > 220 ? 'média' : 'boa';
+  return `${nota}, ${r.turn ? `pelo TURN${r.tcp ? ' (TCP)' : ''}` : 'direta'}, demora ${r.demora} ms, perda ${Math.round(perda * 100)}%.`;
+}
 function renderPanel() {
   const d = $('painel'), host = state.host === me;
   const focus = document.activeElement?.dataset?.k;
@@ -669,6 +697,19 @@ function renderPanel() {
       btn('Limpar a folha', () => { admin('clear'); toast('Folha limpa.'); }),
       btn(state.locked ? 'Sala trancada' : 'Trancar sala', () => admin('lock', !state.locked), { on: state.locked, k: 'tranca' }));
   }
+  if (!onlyInvite && state.people.length > 1) {
+    const s = section('Conexão'), ps = state.people.filter((p) => p.id !== me && p.online);
+    for (const p of ps) s.append(el('p', { textContent: `${p.name}: ${redeDe(p.id)}` }));
+  }
+  if (!onlyInvite && matchMedia('(pointer: coarse)').matches) {
+    const s = section('Trava da tela');
+    if (App?.travar) {
+      const on = App.travada();
+      s.append(el('p', { textContent: on ? 'Ligada. Também dá para soltar arrastando de baixo para cima e segurando.' : 'Desligada. O Android vai pedir para confirmar.' }));
+      row(s, btn(on ? 'Destravar' : 'Travar a tela', () => { App.travar(!on); travaPedida = true; if (on) setTimeout(renderPanel, 400); else d.close(); }, { on, k: 'trava' }));
+    } else if (App) s.append(el('p', { textContent: 'Baixe a versão nova do app para travar a tela.' }));
+    else s.append(el('p', { textContent: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'No iPhone e no iPad, ligue o Acesso Guiado em Ajustes, Acessibilidade. Na sala, aperte três vezes o botão lateral (no iPad, o superior).' : 'O navegador não deixa travar de verdade. Para isso, use o app para Android.' }));
+  }
   const s = section();
   row(s, btn(onlyInvite ? 'Fechar' : 'Voltar ao desenho', () => d.close(), { className: 'papel claro' }));
   if (!onlyInvite) {
@@ -709,7 +750,7 @@ async function compose() {
 }
 async function finish(why) {
   if (over) return;
-  over = true; ws?.close(); mesh.closeAll(); rastro?.fecha(); telaCheia(false);
+  over = true; ws?.close(); mesh.closeAll(); rastro?.fecha(); telaCheia(false); App?.travar?.(false);
   for (const t of media?.getTracks() ?? []) t.stop();
   try { sessionStorage.removeItem(`sala:${code}`); } catch { /* tudo bem */ }
   if ($('painel').open) $('painel').close();

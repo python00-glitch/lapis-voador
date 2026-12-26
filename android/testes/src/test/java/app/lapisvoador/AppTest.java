@@ -102,6 +102,20 @@ public class AppTest {
         assertTrue(a.isFinishing());
     }
 
+    @Test public void naSalaTravaEVoltarNaoSai() {
+        MainActivity a = launch(null);
+        a.useTyped(SALA);
+        a.new Bridge().travar(true);
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertTrue(a.travada());
+        for (int i = 0; i < 3; i++) a.onBackPressed();
+        assertFalse(a.isFinishing());
+        assertTrue(ShadowToast.getTextOfLatestToast().contains("cadeado"));
+        a.new Bridge().travar(false);
+        shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(a.travada());
+    }
+
     @Test public void compartilharAbreAEscolhaDoAndroid() {
         MainActivity a = launch(null);
         a.new Bridge().share("oi " + SALA);

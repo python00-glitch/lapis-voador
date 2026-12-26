@@ -18,7 +18,7 @@
 <p align="center">Na página, você reveza o lápis com três bichos do computador.<br>Para chamar alguém de verdade, <a href="https://lapis-voador.onrender.com"><b>crie uma sala</b></a> e mande o link. Ao abrir, pode demorar cerca de um minuto.</p>
 
 <p align="center">
-  <a href="https://github.com/python00-glitch/lapis-voador/raw/main/baixar/Lapis-Voador-1.3.apk"><img alt="Baixar para Android" src="https://img.shields.io/badge/Baixar_para_Android-1.3-1c7a55?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://github.com/python00-glitch/lapis-voador/raw/main/baixar/Lapis-Voador-1.4.apk"><img alt="Baixar para Android" src="https://img.shields.io/badge/Baixar_para_Android-1.4-1c7a55?style=for-the-badge&logo=android&logoColor=white"></a>
   <a href="#iphone-e-ipad"><img alt="Usar no iPhone" src="https://img.shields.io/badge/Usar_no_iPhone-passo_a_passo-2a1238?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
@@ -30,7 +30,7 @@
 
 ### Android
 
-**[⬇️ Baixar Lapis-Voador-1.3.apk](https://github.com/python00-glitch/lapis-voador/raw/main/baixar/Lapis-Voador-1.3.apk)** (Android 8 ou mais novo)
+**[⬇️ Baixar Lapis-Voador-1.4.apk](https://github.com/python00-glitch/lapis-voador/raw/main/baixar/Lapis-Voador-1.4.apk)** (Android 8 ou mais novo)
 
 1. Toque no link acima pelo celular e espere o arquivo baixar.
 2. Abra o arquivo na notificação ou na pasta **Downloads**.
@@ -60,6 +60,12 @@ Abra **<https://lapis-voador.onrender.com>** no navegador. Não precisa instalar
 3. Quando a faixa disser **É a sua vez!**, desenhe em volta das cabeças. O botão do lápis abre cores, adesivos e fantasias.
 4. Toque em **Passar**, ou espere o tempo acabar: o lápis voa para a próxima pessoa.
 5. Para terminar, abra o botão do lápis, segure o **cadeado** por 2 segundos e escolha **Encerrar para todos**. Depois, salve o desenho.
+
+### Travar a tela para a criança não sair
+
+- **App Android:** ao entrar na sala, o Android pergunta se pode fixar o app. Confirme. Para soltar, saia da chamada, use **Destravar** no espaço do adulto ou arraste de baixo para cima e segure (com três botões, segure **Voltar** e **Recentes**). Para pedir senha ao soltar, procure **Fixar app** nas configurações de segurança.
+- **iPhone e iPad:** ligue o **Acesso Guiado** em *Ajustes → Acessibilidade*. Na sala, aperte três vezes o botão lateral (no iPad, o superior).
+- **Navegador:** o jogo segura o botão voltar e refaz a tela cheia, mas nenhum site pode impedir a pessoa de ir para a tela inicial.
 
 ## Por que existe
 
@@ -131,6 +137,7 @@ Precisa de um servidor Node sempre ligado, em **uma única instância**, porque 
 |---|---|
 | `PORT` | Porta (padrão 3000) |
 | `TURN_ENDERECO`, `TURN_USUARIO`, `TURN_SENHA` | Servidor TURN, por exemplo `servidor.com:3478`. Sem ele, parte das redes móveis não conecta o vídeo; o desenho continua funcionando. |
+| `CLOUDFLARE_TURN_ID`, `CLOUDFLARE_TURN_TOKEN` | TURN da Cloudflare, no lugar dos três acima. O servidor pede senhas temporárias sozinho. |
 | `ICE_SERVERS` | Opcional, no lugar dos três acima: lista JSON completa de servidores STUN/TURN. |
 | `MAX_ROOMS` | Limite de salas abertas (padrão 200) |
 
@@ -151,9 +158,9 @@ Vídeo e voz vão direto entre os aparelhos, criptografados. A leitura do rosto 
 `android/build.sh` gera o APK assinado, e `android/testar.sh` testa a janela Android.
 ```
 cd android
-SERVIDOR=https://lapis-voador.onrender.com VERSAO=4 ./build.sh
+SERVIDOR=https://lapis-voador.onrender.com VERSAO=5 ./build.sh
 ```
-Com `SERVIDOR`, o app abre direto. Sem ele, pede o link na primeira vez. Aumente `VERSAO` a cada atualização: o nome do app mostra a versão (`VERSAO=4` vira "Lápis Voador 1.3"). Copie o arquivo para `baixar/` e troque o número nos links deste texto e de `site/index.html`.
+Com `SERVIDOR`, o app abre direto. Sem ele, pede o link na primeira vez. Aumente `VERSAO` a cada atualização: o nome do app mostra a versão (`VERSAO=5` vira "Lápis Voador 1.4"). Copie o arquivo para `baixar/` e troque o número nos links deste texto e de `site/index.html`.
 A pasta `android/chave/` assina o app e fica fora do git: guarde uma cópia, pois sem ela não dá para atualizar o app instalado.
 
 ## Créditos

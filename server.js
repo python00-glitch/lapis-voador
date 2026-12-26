@@ -6,13 +6,20 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './lib/room.js';
-import { iceServers } from './lib/ice.js';
+import { iceServers, cloudflare } from './lib/ice.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 const MAX_ROOMS = Number(process.env.MAX_ROOMS || 200);
 const EMPTY_ROOM_MS = 10 * 60_000;
-const ICE = iceServers(process.env);
+let ICE = iceServers(process.env);
+// Cloudflare entrega senhas que vencem em 2 dias: troca a cada 12 horas. Se falhar, segue com o que já tinha.
+async function renovaIce() {
+  const novo = await cloudflare(process.env);
+  if (novo) ICE = novo;
+  setTimeout(renovaIce, novo ? 12 * 3_600_000 : 60_000).unref();
+}
+if (process.env.CLOUDFLARE_TURN_ID && process.env.CLOUDFLARE_TURN_TOKEN) await renovaIce();
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
