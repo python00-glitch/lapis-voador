@@ -6,7 +6,8 @@
 <title>Lápis Voador</title>
 <meta name="description" content="Videochamada em que as crianças desenham juntas e aprendem a passar a vez.">
 <meta name="theme-color" content="#f2647a">
-<link rel="icon" href="/icon.svg"><link rel="manifest" href="/app.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Lápis Voador"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icone-180.png"><link rel="manifest" href="/app.webmanifest">
 <link rel="preload" href="/fonts/chango.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
@@ -50,7 +51,7 @@
   </header>
   <section class="palco" id="palco" aria-label="Chamada e desenho">
     <div class="janelas" id="janelas"></div>
-    <canvas id="folha" aria-label="Folha de desenho"></canvas>
+    <div id="folha" role="img" aria-label="Folha de desenho"></div>
     <div class="etiquetas" id="etiquetas"></div>
     <div class="fantasma" id="fantasma" hidden></div>
     <div class="vez" id="vez" hidden>
@@ -59,22 +60,35 @@
     </div>
   </section>
   <aside class="estojo" id="estojo">
-    <div class="espera" id="espera"></div>
-    <div class="ferramentas" id="ferramentas">
-      <div class="linha" id="pinceis" role="group" aria-label="Ferramentas"></div>
-      <div class="linha cores" id="cores" role="group" aria-label="Cores"></div>
-      <div class="linha adesivos" id="adesivos" role="group" aria-label="Adesivos" hidden></div>
-      <div class="linha">
-        <div class="grupo" id="tamanhos" role="group" aria-label="Tamanho"></div>
-        <button class="botao" id="desfazer" aria-label="Desfazer"></button>
-        <button class="papel passar" id="passar"></button>
+    <div class="gaveta" id="gaveta" hidden>
+      <div class="abas" role="group" aria-label="O que mostrar">
+        <button type="button" id="abaDesenho">Desenhar</button><button type="button" id="abaFantasia">Fantasias</button>
+      </div>
+      <div class="ferramentas" id="ferramentas">
+        <div class="linha" id="pinceis" role="group" aria-label="Ferramentas"></div>
+        <div class="linha cores" id="cores" role="group" aria-label="Cores"></div>
+        <div class="linha adesivos" id="adesivos" role="group" aria-label="Adesivos" hidden></div>
+        <div class="linha">
+          <div class="grupo" id="tamanhos" role="group" aria-label="Tamanho"></div>
+          <button type="button" class="gruda" id="gruda"></button>
+        </div>
+      </div>
+      <div class="guarda" id="guarda" hidden>
+        <div class="alvos" id="alvos" role="group" aria-label="Quem vai vestir"></div>
+        <div id="roupas"></div>
+      </div>
+      <div class="linha fixos">
+        <button class="botao" id="mic"></button>
+        <button class="botao" id="cam"></button>
+        <span class="miudo" id="dicaAdulto">Adulto: segure o cadeado</span>
+        <button class="botao segurar" id="adulto" aria-label="Espaço do adulto: segure por 2 segundos"></button>
       </div>
     </div>
-    <div class="linha fixos">
-      <button class="botao" id="mic"></button>
-      <button class="botao" id="cam"></button>
-      <button class="botao segurar" id="adulto" aria-label="Espaço do adulto: segure por 2 segundos"></button>
-      <span class="miudo" id="dicaAdulto">Adulto: segure o cadeado</span>
+    <div class="barra">
+      <button type="button" class="botao abrir" id="abrir" aria-controls="gaveta"></button>
+      <span class="espera" id="espera"></span>
+      <button type="button" class="botao" id="desfazer" aria-label="Desfazer"></button>
+      <button type="button" class="papel passar" id="passar"></button>
     </div>
   </aside>
   <dialog id="painel" aria-labelledby="painelTitulo"></dialog>

@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
     // ---------- o app ----------
     private void closeWeb() {
         if (web == null) return;
-        web.stopLoading(); web.destroy(); web = null; pending = null;
+        web.stopLoading(); web.destroy(); web = null; pending = null; cheia = false; barras();
     }
 
     private void open(String url) {
@@ -267,7 +267,18 @@ public class MainActivity extends Activity {
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 
     // ---------- o que a página pode pedir ----------
+    // Durante a chamada, as barras do sistema somem; um deslize na borda traz de volta por um instante.
+    private boolean cheia;
+    private void barras() {
+        getWindow().getDecorView().setSystemUiVisibility(!cheia ? 0 : View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+    }
+    @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) barras(); }
+
     final class Bridge {
+        @JavascriptInterface public void telaCheia(final boolean sim) {
+            runOnUiThread(new Runnable() { @Override public void run() { cheia = sim; barras(); } });
+        }
+
         @JavascriptInterface public void share(final String text) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);

@@ -1,6 +1,9 @@
 import { ANIMALS, STICKERS, ICON, PENCIL, animal, sticker, foliage } from './art.js';
 import { Board } from './draw.js';
 import { Mesh, getMedia } from './rtc.js';
+import { Rastro, BICHO, PALPITE, poseBoa } from './rosto.js';
+import { Espelho } from './espelho.js';
+import { TIPOS, roupa, miniatura } from './fantasias.js';
 import { sound, unlock } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -131,7 +134,7 @@ async function prepare() {
 $('criar').onclick = () => { unlock(); prepare(); };
 $('ficha').onsubmit = async (e) => {
   e.preventDefault();
-  unlock();
+  unlock(); telaCheia(true);
   profile.name = $('nome').value.trim();
   store(localStorage, 'perfil', profile);
   $('entrar').disabled = true;
@@ -146,9 +149,27 @@ const send = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 const mesh = new Mesh({
   send: (to, data) => send({ t: 'signal', to, data }),
   onStream: (id, stream) => { streams.set(id, stream); attach(id); },
+  onPose: (id, p) => { const t = tiles.get(id); if (t && poseBoa(p)) t.pose = p; },
 });
 const streams = new Map();
-const board = new Board($('folha'));
+
+// O desenho de cada um mora na janela onde foi feito: numa folha parada ou preso à cabeça.
+const ops = new Map();
+const boardOf = (op) => tiles.get(op?.em)?.[op.cab ? 'topo' : 'folha'];
+const desenho = {
+  set(all) { ops.clear(); for (const o of all) ops.set(o.id, o); for (const id of tiles.keys()) this.fill(id); },
+  fill(id) { const mine = [...ops.values()].filter((o) => o.em === id), t = tiles.get(id); t.folha.set(mine.filter((o) => !o.cab)); t.topo.set(mine.filter((o) => o.cab)); },
+  add(op) { ops.set(op.id, op); boardOf(op)?.add(op); },
+  extend(id, pts) { const op = ops.get(id), b = boardOf(op); if (b) b.extend(id, pts); else op?.pts.push(...pts); },
+  remove(id) { const op = ops.get(id); ops.delete(id); boardOf(op)?.remove(id); },
+};
+
+// Celular: some com as barras do navegador ou do Android durante a chamada.
+function telaCheia(on) {
+  if (window.LapisAndroid) return LapisAndroid.telaCheia?.(on);
+  if (!on) return document.fullscreenElement && document.exitFullscreen().catch(() => {});
+  if (matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+}
 
 function connect() {
   const key = (c) => `sala:${c}`;
@@ -164,7 +185,7 @@ function connect() {
       store(sessionStorage, key(code), { id: m.id, token: m.token });
       history.replaceState(null, '', `/s/${code}`);
       mesh.closeAll(); mesh.stream = media; mesh.ice = m.ice;
-      board.set(m.ops); live = null;
+      desenho.set(m.ops); live = null;
       streams.set(me, media); state = null;
       show('sala');
       pushMedia();
@@ -189,13 +210,13 @@ function handle(m) {
     case 'state': return onState(m);
     case 'signal': return mesh.signal(m.from, m.data);
     case 'reset': mesh.close(m.id); streams.delete(m.id); return attach(m.id);
-    case 'op': return board.add(m.op);
-    case 'pts': return board.extend(m.id, m.pts);
-    case 'undo': return board.remove(m.id);
-    case 'clear': live = null; return board.clear();
+    case 'op': return desenho.add(m.op);
+    case 'pts': return desenho.extend(m.id, m.pts);
+    case 'undo': return desenho.remove(m.id);
+    case 'clear': live = null; return desenho.set([]);
     case 'reject':
-      if (live?.id === m.id) live = null;
-      board.remove(m.id);
+      if (live?.some((l) => l.id === m.id)) live = null;
+      desenho.remove(m.id);
       if (m.why === 'cheia') toast('A folha encheu. Peça ao adulto para limpar.');
       return;
     case 'bye':
@@ -219,6 +240,7 @@ function onState(s) {
   if (before && before.holder !== s.holder && s.mode === 'vez') { sound.fly(); if (s.holder === me && s.people.length > 1) sound.mine(); }
   renderTurn(before);
   if ($('painel').open) renderPanel();
+  if (!$('gaveta').hidden) sincroniza();
   if (first && s.host === me && s.people.length === 1 && !invited) { invited = true; openPanel(true); }
 }
 
@@ -228,20 +250,25 @@ const tiles = new Map();
 function renderPeople() {
   const box = $('janelas'), tags = $('etiquetas');
   box.dataset.n = state.people.length;
-  for (const [id, t] of tiles) if (!state.people.some((p) => p.id === id)) { t.box.remove(); t.tag.remove(); tiles.delete(id); }
+  for (const [id, t] of tiles) if (!state.people.some((p) => p.id === id)) { olho.unobserve(t.box); t.box.remove(); t.tag.remove(); tiles.delete(id); for (const o of [...ops.values()]) if (o.em === id) ops.delete(o.id); }
   for (const p of state.people) {
     let t = tiles.get(p.id);
     if (!t) {
-      t = { box: el('div', { className: 'janela' }, '<div class="bicho"></div><video playsinline autoplay></video>'), tag: el('div', { className: 'etiqueta' }) };
-      t.video = t.box.querySelector('video');
-      t.video.addEventListener('playing', () => refreshVideo(p.id));
+      t = { box: el('div', { className: 'janela' }, '<video playsinline autoplay></video><canvas class="maluco" hidden></canvas><div class="bicho"></div><div class="corpo"></div><canvas class="parado"></canvas><div class="cabeca"><div class="roupa"></div><canvas></canvas></div>'), tag: el('div', { className: 'etiqueta' }), pose: null, agora: null, veste: {} };
+      const q = (x) => t.box.querySelector(x);
+      Object.assign(t, { video: q('video'), maluco: q('.maluco'), bicho: q('.bicho'), corpo: q('.corpo'), cabeca: q('.cabeca'), roupa: q('.roupa') });
+      t.folha = new Board(q('.parado'), 8, 8);
+      t.topo = new Board(q('.cabeca canvas'), TOPO, TOPO, { x: TOPO / 6, y: TOPO / 6, w: TOPO / 1.5, h: TOPO / 1.5 });
+      for (const ev of ['playing', 'resize']) t.video.addEventListener(ev, () => { refreshVideo(p.id); mede(t); });
       if (p.id === me) t.video.muted = true;
-      box.append(t.box); tags.append(t.tag); tiles.set(p.id, t);
+      box.append(t.box); tags.append(t.tag); tiles.set(p.id, t); olho.observe(t.box);
+      desenho.fill(p.id);
       attach(p.id);
     }
     t.box.style.setProperty('--c', p.color);
     t.box.classList.toggle('fora', !p.online);
-    if (t.animal !== p.animal) t.box.querySelector('.bicho').innerHTML = animal(t.animal = p.animal);
+    if (t.animal !== p.animal) t.bicho.innerHTML = animal(t.animal = p.animal);
+    veste(t, p.fantasia ?? {});
     t.tag.innerHTML = p.mic && !p.muted ? '' : ICON.micOff;
     t.tag.append(p.id === me ? `${p.name} (você)` : p.name);
     if (p.id !== me) t.video.muted = p.muted;
@@ -254,6 +281,8 @@ function refreshVideo(id) {
   if (!t || !p) return;
   const live = streams.get(id)?.getVideoTracks().some((v) => v.readyState === 'live');
   t.box.classList.toggle('semvideo', !(p.cam && live && t.video.videoWidth));
+  mede(t);
+  if (id === me) segueRosto();
 }
 function attach(id) {
   const t = tiles.get(id);
@@ -263,11 +292,76 @@ function attach(id) {
   if (s) t.video.play().catch(() => addEventListener('pointerdown', () => t.video.play().catch(() => {}), { once: true }));
   refreshVideo(id);
 }
+// A faixa do topo cobre um pedaço das janelas de cima.
+const topoDe = (box, x, w) => { const f = $('faixa').getBoundingClientRect(); return box.offsetTop < f.bottom && x < f.right + 6 && x + w > f.left - 6 ? f.bottom + 8 : box.offsetTop + 8; };
 function placeTags() {
-  for (const { box, tag } of tiles.values()) {
-    tag.style.left = `${box.offsetLeft + 8}px`;
-    tag.style.top = `${box.offsetTop + box.offsetHeight - tag.offsetHeight - 8}px`;
+  for (const { box, tag } of tiles.values()) { tag.style.left = `${box.offsetLeft + 8}px`; tag.style.top = `${topoDe(box, box.offsetLeft + 8, tag.offsetWidth)}px`; }
+}
+
+// ---------------- rosto, fantasias e o que anda com a cabeça ----------------
+const FOLGA = 0.8; // os bichos encolhem um pouco para caber chapéu e orelha
+const TOPO = 1400; // folha da cabeça: 6 larguras de rosto de lado
+const olho = new ResizeObserver(() => { for (const t of tiles.values()) mede(t); if (state) { flyFrom = null; placeTags(); renderTurn(); } });
+// Onde o quadro da câmera cai dentro da janela: o vídeo cobre tudo e sobra nas bordas.
+function mede(t) {
+  const W = t.box.clientWidth, H = t.box.clientHeight;
+  if (!W || !H) return;
+  const vivo = !t.box.classList.contains('semvideo'), vw = vivo ? t.video.videoWidth : 1, vh = vivo ? t.video.videoHeight : 1;
+  const k = (vivo ? Math.max : Math.min)(W / vw, H / vh), h = vh * k * (vivo ? 1 : FOLGA), d = Math.min(devicePixelRatio, 2);
+  const key = [W, H, h, vw, vivo, d].join();
+  if (key === t.key) return;
+  t.key = key; t.agora = null;
+  Object.assign(t, { vivo, qx: W / 2, qy: H / 2, qw: vivo ? vw * k : h, qh: h });
+  t.bicho.style.width = `${h * 0.68}px`;
+  t.folha.resize(Math.round(W * d), Math.round(H * d), { x: (W - h) / 2 * d, y: (H - h) / 2 * d, w: h * d, h: h * d });
+}
+// Pose em pixels da janela.
+const naJanela = (t, x, y) => [t.qx + (x - 0.5) * t.qw, t.qy + (y - 0.5) * t.qh];
+const lugarDaCabeca = (t) => { const p = t.agora ?? BICHO; const [x, y] = naJanela(t, p[0], p[1]); return { x, y, s: p[2] * t.qh, r: p[3] }; };
+const ombros = (p) => p.length > 13 ? p.slice(13) : [p[0], p[1] + p[2] * 1.25, p[2] * 2, 0];
+const encaixa = (x, y, s, r) => `translate(${x}px, ${y}px) rotate(${r}rad) scale(${s / 100})`;
+const mexe = (raiz, p) => {
+  raiz.querySelector('.boca')?.setAttribute('transform', `translate(${p[4] * 100} ${p[5] * 100})`);
+  raiz.querySelector('.nariz')?.setAttribute('transform', `translate(${p[11] * 100} ${p[12] * 100})`);
+};
+
+function veste(t, f) {
+  for (const tipo of ['rosto', 'corpo']) if (t.veste[tipo] !== f[tipo]) (tipo === 'rosto' ? t.roupa : t.corpo).innerHTML = f[tipo] ? roupa(tipo, f[tipo]) : '';
+  t.veste = { ...f };
+}
+
+let antes = 0;
+function quadro(agora) {
+  requestAnimationFrame(quadro);
+  const k = 1 - Math.exp(-Math.min(agora - antes, 100) / 45); antes = agora;
+  if (!state || over || document.hidden) return;
+  for (const t of tiles.values()) {
+    if (!t.qh) continue;
+    const alvo = t.vivo ? t.pose ?? PALPITE : BICHO;
+    t.agora = t.agora?.length === alvo.length ? t.agora.map((v, i) => v + (alvo[i] - v) * k) : [...alvo];
+    const p = t.agora, c = lugarDaCabeca(t);
+    t.cabeca.style.transform = encaixa(c.x, c.y, c.s, c.r);
+    if (t.veste.rosto) {
+      mexe(t.roupa, p);
+      const abre = p[6] > (t.abre ? 0.08 : 0.13);
+      t.abre = abre;
+      const f = t.roupa.querySelector('.fala'); if (f) f.style.display = abre ? 'inline' : 'none';
+    }
+    if (t.veste.corpo) { const [x, y, w, r] = ombros(p); t.corpo.style.transform = encaixa(...naJanela(t, x, y), w * t.qh, r); }
+    let maluco = false;
+    if (t.veste.espelho && t.vivo) maluco = (t.espelho ??= new Espelho(t.maluco)).pinta(t.video, t.veste.espelho, p);
+    if (t.maluco.hidden === maluco) t.maluco.hidden = !maluco;
   }
+}
+requestAnimationFrame(quadro);
+
+let rastro;
+function segueRosto() {
+  const t = tiles.get(me);
+  if (!t) return;
+  rastro ??= new Rastro(t.video, (p) => { t.pose = p; mesh.pose(p); });
+  rastro.comCorpo = !!self()?.fantasia?.corpo;
+  rastro.liga(t.vivo === true && !over);
 }
 
 function applyMedia() {
@@ -304,14 +398,13 @@ function renderTurn() {
   $('folha').classList.toggle('pode', can);
   $('palco').classList.toggle('minha', can && !free && !alone);
   $('estojo').classList.toggle('esperando', !can);
-  $('passar').hidden = free || alone;
+  $('desfazer').hidden = !can; $('passar').hidden = !can || free || alone; $('espera').hidden = can;
   if (!can) {
     const i = state.people.findIndex((p) => p.id === state.holder);
     const line = state.people.slice(i + 1).concat(state.people.slice(0, Math.max(i, 0))).filter((p) => p.online);
     const pos = line.findIndex((p) => p.id === me);
     const text = state.offline ? 'Já voltamos.' : state.paused ? 'O adulto pausou o desenho.' : pos === 0 ? 'Você é o próximo!' : `Falta${pos > 1 ? 'm' : ''} ${pos} para a sua vez.`;
-    $('espera').innerHTML = `<div class="bicho">${animal(self()?.animal)}</div>`;
-    $('espera').append(text);
+    $('espera').textContent = text;
   }
 
   const vez = $('vez'), tile = tiles.get(state.holder)?.box;
@@ -319,7 +412,7 @@ function renderTurn() {
   if (vez.hidden) { flyFrom = null; return tickTurn(); }
   $('lapisVez').innerHTML = PENCIL;
   vez.style.setProperty('--tinta', holder.color);
-  const x = tile.offsetLeft + tile.offsetWidth - vez.offsetWidth - 8, y = tile.offsetTop + 8;
+  const x = tile.offsetLeft + tile.offsetWidth - vez.offsetWidth - 8, y = topoDe(tile, x, vez.offsetWidth);
   vez.style.transform = `translate(${x}px, ${y}px)`;
   if (flyFrom && flyFrom.id !== state.holder && !calm) {
     const { x: a, y: b } = flyFrom, lift = $('palco').offsetHeight * 0.22;
@@ -331,7 +424,7 @@ function renderTurn() {
     flight = vez.animate(frames, { duration: 850, easing: 'cubic-bezier(.45,.05,.35,1)' });
   }
   flyFrom = { id: state.holder, x, y };
-  tickTurn();
+  tickTurn(); placeTags();
 }
 
 function tickTurn() {
@@ -348,77 +441,135 @@ function tickTurn() {
   lastTick = s;
 }
 setInterval(tickTurn, 200);
-addEventListener('resize', () => { if (state && !$('sala').hidden) { flyFrom = null; placeTags(); renderTurn(); } });
 
 // ---------------- desenhar ----------------
-const pen = { tool: 'giz', color: INK[1][0], size: 1, sticker: 'estrela' };
-let live = null, pointer = null, serial = 0;
+const pen = { tool: 'giz', color: INK[1][0], size: 1, sticker: 'estrela', cab: true };
+let live = null, pointer = null, tipo = null, penAt = -1e9, serial = 0;
 const newId = () => `${me}.${Date.now().toString(36)}${serial++}`;
-const at = (e) => {
-  const r = $('folha').getBoundingClientRect();
-  const n = (v) => Math.round(clamp(v, -0.05, 1.05) * 1e4) / 1e4; // mesma precisão do servidor
-  return [n((e.clientX - r.x) / r.width), n((e.clientY - r.y) / r.height)];
-};
+const lado = () => Math.min($('palco').offsetWidth, $('palco').offsetHeight);
+const casas = (v, a, b) => Math.round(clamp(v, a, b) * 1e4) / 1e4; // mesma precisão do servidor
+
+// Janela debaixo do dedo, e se o desenho deve grudar na cabeça dela.
+function onde(e, cab = pen.cab) {
+  const r = $('palco').getBoundingClientRect(), X = e.clientX - r.x, Y = e.clientY - r.y;
+  let t, em;
+  for (const [id, x] of tiles) if (X >= x.box.offsetLeft - 3 && X <= x.box.offsetLeft + x.box.offsetWidth + 3 && Y >= x.box.offsetTop - 3 && Y <= x.box.offsetTop + x.box.offsetHeight + 3) { t = x; em = id; }
+  if (!t?.qh) return null;
+  const c = lugarDaCabeca(t);
+  if (cab && Math.hypot(X - t.box.offsetLeft - c.x, Y - t.box.offsetTop - c.y) > c.s * 2.8) cab = false; // longe demais da cabeça
+  return { t, em, cab };
+}
+const escala = ({ t, cab }) => cab ? lugarDaCabeca(t).s * 4 : t.qh;
+function ponto(e, { t, cab }) {
+  const r = t.box.getBoundingClientRect(), X = e.clientX - r.x, Y = e.clientY - r.y;
+  if (!cab) return [casas((X - t.qx) / t.qh + 0.5, -1, 2), casas((Y - t.qy) / t.qh + 0.5, -1, 2)];
+  const c = lugarDaCabeca(t), x = (X - c.x) / c.s / 4, y = (Y - c.y) / c.s / 4, a = Math.cos(c.r), b = Math.sin(c.r);
+  return [casas(x * a + y * b + 0.5, -1, 2), casas(y * a - x * b + 0.5, -1, 2)];
+}
 
 function flush() {
-  if (!live) return;
-  while (live.wait.length) send({ t: 'pts', id: live.id, pts: live.wait.splice(0, 200) });
+  for (const l of live ?? []) while (l.wait.length) send({ t: 'pts', id: l.id, pts: l.wait.splice(0, 200) });
 }
-function endStroke() { flush(); live = null; pointer = null; $('fantasma').hidden = true; }
+function endStroke() { flush(); live = null; pointer = tipo = null; $('fantasma').hidden = true; }
 setInterval(flush, 40);
 
-const ghostSize = () => [0.14, 0.22, 0.34][pen.size];
-function ghost([x, y]) {
-  Object.assign($('fantasma').style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${ghostSize() * 112}%`, height: `${ghostSize() * 112}%` });
+const ghostSize = () => [0.14, 0.22, 0.34][pen.size] * lado();
+function ghost(e) {
+  const r = $('palco').getBoundingClientRect(), s = `${ghostSize() * 1.12}px`;
+  Object.assign($('fantasma').style, { left: `${e.clientX - r.x}px`, top: `${e.clientY - r.y}px`, width: s, height: s });
 }
 const sheet = $('folha');
+// Com caneta por perto, dedo e palma da mão não desenham.
+for (const t of ['pointerenter', 'pointermove', 'pointerover']) sheet.addEventListener(t, (e) => { if (e.pointerType === 'pen') penAt = performance.now(); });
+sheet.addEventListener('contextmenu', (e) => e.preventDefault()); // botão da S Pen e toque longo
 sheet.addEventListener('pointerdown', (e) => {
-  if (pointer !== null || e.button) return;
+  const caneta = e.pointerType === 'pen';
+  if (caneta) penAt = performance.now();
+  if (!caneta && (e.button || (e.pointerType === 'touch' && performance.now() - penAt < 1200))) return;
+  if (pointer !== null) {
+    if (!caneta || tipo === 'pen') return;
+    // A palma encostou antes da caneta: apaga o risco dela e a caneta assume.
+    const risco = !!live; endStroke(); if (risco) send({ t: 'undo' });
+  }
+  abreGaveta(false);
   if (!canDraw()) return;
   e.preventDefault();
-  pointer = e.pointerId; sheet.setPointerCapture(pointer);
-  const p = at(e);
-  if (pen.tool === 'adesivo') {
-    $('fantasma').innerHTML = sticker(pen.sticker); $('fantasma').hidden = false; ghost(p);
-    return;
-  }
-  const op = { id: newId(), by: me, tool: pen.tool, color: pen.color, size: SIZES[pen.size][0], pts: p };
-  live = { id: op.id, last: p, wait: [] };
-  send({ t: 'begin', ...op });
-  board.add({ ...op, pts: [...p] });
+  const ferramenta = caneta && e.buttons & 32 ? 'borracha' : pen.tool; // ponta de borracha
+  const lugar = onde(e);
+  if (!lugar) return;
+  pointer = e.pointerId; tipo = e.pointerType;
+  try { sheet.setPointerCapture(pointer); } catch { /* o traço segue sem captura */ }
+  if (ferramenta === 'adesivo') { $('fantasma').innerHTML = sticker(pen.sticker); $('fantasma').hidden = false; return ghost(e); }
+  const id = newId();
+  // A borracha passa nas duas folhas: a parada e a da cabeça.
+  const partes = ferramenta === 'borracha' ? [{ ...lugar, cab: false }, { ...lugar, cab: true }] : [lugar];
+  live = partes.map((l, i) => {
+    const pts = ponto(e, l), size = casas(SIZES[pen.size][0] * lado() / escala(l), 0.002, 0.12);
+    const op = { id: i ? `${id}~c` : id, by: me, em: l.em, cab: l.cab, tool: ferramenta, color: pen.color, size, pts };
+    send({ t: 'begin', ...op }); desenho.add({ ...op, pts: [...pts] });
+    return { ...l, id: op.id, last: pts, wait: [] };
+  });
 });
 sheet.addEventListener('pointermove', (e) => {
   if (e.pointerId !== pointer) return;
-  if (pen.tool === 'adesivo') return ghost(at(e));
-  if (!live) return;
+  if (!live) return $('fantasma').hidden || ghost(e);
   const all = e.getCoalescedEvents?.() ?? [];
-  const add = [];
-  for (const c of all.length ? all : [e]) {
-    const p = at(c);
-    if (Math.hypot(p[0] - live.last[0], p[1] - live.last[1]) < 0.003) continue;
-    add.push(...p); live.last = p;
+  for (const l of live) {
+    const add = [];
+    for (const c of all.length ? all : [e]) {
+      const p = ponto(c, l);
+      if (Math.hypot(p[0] - l.last[0], p[1] - l.last[1]) < 1.5 / escala(l)) continue;
+      add.push(...p); l.last = p;
+    }
+    if (add.length) { l.wait.push(...add); desenho.extend(l.id, add); }
   }
-  if (add.length) { live.wait.push(...add); board.extend(live.id, add); }
 });
 sheet.addEventListener('pointerup', (e) => {
   if (e.pointerId !== pointer) return;
-  if (pen.tool === 'adesivo' && !$('fantasma').hidden && canDraw()) {
-    const [x, y] = at(e).map((v) => clamp(v, 0, 1));
-    const op = { id: newId(), by: me, kind: pen.sticker, x, y, size: ghostSize(), rot: 0 };
-    send({ t: 'sticker', ...op }); board.add(op); sound.pop();
+  if (!$('fantasma').hidden && canDraw()) {
+    const l = onde(e);
+    if (l) {
+      const [x, y] = ponto(e, l);
+      const op = { id: newId(), by: me, em: l.em, cab: l.cab, kind: pen.sticker, x, y, size: casas(ghostSize() / escala(l), 0.02, 1), rot: l.cab ? casas(-lugarDaCabeca(l.t).r, -4, 4) : 0 };
+      send({ t: 'sticker', ...op }); desenho.add(op); sound.pop();
+    }
   }
   endStroke();
 });
-sheet.addEventListener('pointercancel', (e) => { if (e.pointerId === pointer) endStroke(); });
+for (const t of ['pointercancel', 'lostpointercapture']) sheet.addEventListener(t, (e) => { if (e.pointerId === pointer) endStroke(); });
+
+// ---------------- estojo: uma barrinha; a gaveta só abre quando pedem ----------------
+let aba = 'desenho', alvo = null, sincroniza = () => {};
+function abreGaveta(sim) {
+  if ($('gaveta').hidden === !sim) return;
+  $('gaveta').hidden = !sim; $('abrir').setAttribute('aria-expanded', sim);
+  if (sim) aba = canDraw() ? aba : 'fantasia';
+  sincroniza();
+}
 
 function buildCase() {
   const press = (box, on) => { for (const b of box.children) b.setAttribute('aria-pressed', on(b)); };
-  const sync = () => {
+  const sync = sincroniza = () => {
+    const pode = canDraw(), fantasia = aba === 'fantasia';
     $('estojo').style.setProperty('--tinta', pen.color);
     press($('pinceis'), (b) => b.value === pen.tool); press($('cores'), (b) => b.value === pen.color);
     press($('tamanhos'), (b) => +b.value === pen.size); press($('adesivos'), (b) => b.value === pen.sticker);
     $('adesivos').hidden = pen.tool !== 'adesivo'; $('cores').hidden = pen.tool === 'adesivo';
     $('cores').style.opacity = ['borracha', 'arcoiris'].includes(pen.tool) ? 0.35 : 1;
+    $('gruda').setAttribute('aria-pressed', pen.cab); $('gruda').innerHTML = `${ICON.gruda}<span>${pen.cab ? 'Anda com a cabeça' : 'Fica parado'}</span>`;
+    $('abrir').innerHTML = `${pen.tool === 'adesivo' ? sticker(pen.sticker) : ICON[pen.tool]}${ICON.seta}`;
+    $('abrir').ariaLabel = $('gaveta').hidden ? 'Abrir lápis e fantasias' : 'Recolher';
+    $('abaDesenho').setAttribute('aria-pressed', !fantasia); $('abaFantasia').setAttribute('aria-pressed', fantasia);
+    $('ferramentas').hidden = fantasia; $('guarda').hidden = !fantasia; $('ferramentas').inert = !pode; $('ferramentas').classList.toggle('dormindo', !pode);
+    if (!fantasia || !state) return;
+    const quem = pode ? state.people : state.people.filter((p) => p.id === me);
+    if (!quem.some((p) => p.id === alvo)) alvo = me;
+    $('alvos').replaceChildren(...quem.map((p) => {
+      const b = el('button', { type: 'button', value: p.id, onclick: () => { alvo = p.id; sync(); } }, animal(p.animal));
+      b.style.setProperty('--c', p.color); b.setAttribute('aria-pressed', p.id === alvo); b.append(p.id === me ? 'Você' : p.name); return b;
+    }));
+    const usa = state.people.find((p) => p.id === alvo)?.fantasia ?? {};
+    for (const b of $('roupas').querySelectorAll('button')) b.setAttribute('aria-pressed', usa[b.dataset.tipo] === b.value);
   };
   const add = (box, value, label, html, pick, className = 'botao') => {
     const b = el('button', { type: 'button', value, className, ariaLabel: label, title: label, onclick: () => { pick(); sync(); } }, html);
@@ -429,8 +580,19 @@ function buildCase() {
   for (const [c, label] of INK) add('cores', c, label, '', () => { pen.color = c; if (!['giz', 'caneta'].includes(pen.tool)) pen.tool = 'giz'; }, 'cor').style.setProperty('--c', c);
   for (const [k, [label]] of Object.entries(STICKERS)) add('adesivos', k, label, sticker(k), () => { pen.sticker = k; });
   SIZES.forEach(([, label, px], i) => add('tamanhos', i, label, `<i style="width:${px}px;height:${px}px"></i>`, () => { pen.size = i; }));
+  for (const [tipo, [titulo, lista]] of Object.entries(TIPOS)) {
+    const box = el('div', { className: 'roupas', role: 'group', ariaLabel: titulo });
+    for (const [k, [label, , dica]] of Object.entries(lista)) {
+      const b = el('button', { type: 'button', value: k, onclick: () => { send({ t: 'fantasia', para: alvo, tipo, qual: b.getAttribute('aria-pressed') === 'true' ? null : k }); sound.pop(); } }, miniatura(tipo, k));
+      b.dataset.tipo = tipo; b.append(el('span', { textContent: label })); if (dica) b.append(el('small', { textContent: dica })); box.append(b);
+    }
+    $('roupas').append(el('h3', { textContent: titulo }), box);
+  }
+  $('abaDesenho').onclick = () => { aba = 'desenho'; sync(); }; $('abaFantasia').onclick = () => { aba = 'fantasia'; sync(); };
+  $('gruda').onclick = () => { pen.cab = !pen.cab; sync(); };
+  $('abrir').onclick = () => abreGaveta($('gaveta').hidden);
   $('desfazer').innerHTML = ICON.undo; $('desfazer').onclick = () => { endStroke(); send({ t: 'undo' }); };
-  $('passar').innerHTML = `${ICON.pass}Passar`; $('passar').onclick = () => { endStroke(); send({ t: 'pass' }); };
+  $('passar').innerHTML = `${ICON.pass}Passar`; $('passar').onclick = () => { endStroke(); abreGaveta(false); send({ t: 'pass' }); };
   $('adulto').innerHTML = ICON.lock;
   sync();
 }
@@ -522,23 +684,33 @@ async function compose() {
   const spots = n === 1 ? [[0, 0, 1200, 1200]] : n === 2 ? [[0, 0, 1200, half], [0, far, 1200, half]]
     : n === 3 ? [[0, 0, 1200, half], [0, far, half, half], [far, far, half, half]]
       : [[0, 0, half, half], [far, 0, half, half], [0, far, half, half], [far, far, half, half]];
-  for (let i = 0; i < n; i++) {
-    const [x, y, w, h] = spots[i], s = h * 0.68;
-    g.fillStyle = people[i].color; g.beginPath(); g.roundRect(x, y, w, h, 36); g.fill();
+  const pinta = async (svg, x, y, s, a = 0) => {
     const img = new Image(400, 400);
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(animal(people[i].animal).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" '))}`;
-    try { await img.decode(); g.drawImage(img, x + (w - s) / 2, y + (h - s) / 2, s, s); } catch { /* segue sem o bicho */ }
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(' xmlns="http://www.w3.org/2000/svg"', '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" '))}`;
+    try { await img.decode(); g.save(); g.translate(x, y); g.rotate(a); g.drawImage(img, -s / 2, -s / 2, s, s); g.restore(); } catch { /* segue sem a figura */ }
+  };
+  const folha = (w, h, area, list) => { const b = new Board(el('canvas'), w, h, area); b.set(list); return b.canvas; };
+  for (let i = 0; i < n; i++) {
+    const [x, y, w, h] = spots[i], p = people[i], [px, py, s] = BICHO, q = h * FOLGA, cx = x + w / 2 + (px - 0.5) * q, cy = y + h / 2 + (py - 0.5) * q;
+    const mine = [...ops.values()].filter((o) => o.em === p.id), f = p.fantasia ?? {};
+    g.save(); g.beginPath(); g.roundRect(x, y, w, h, 36); g.clip();
+    g.fillStyle = p.color; g.fillRect(x, y, w, h);
+    await pinta(animal(p.animal), x + w / 2, y + h / 2, q * 0.68);
+    if (f.corpo) { const [ox, oy, ow] = ombros(BICHO); await pinta(roupa('corpo', f.corpo), x + w / 2 + (ox - 0.5) * q, y + h / 2 + (oy - 0.5) * q, ow * q * 4); }
+    g.drawImage(folha(w, h, { x: (w - q) / 2, y: (h - q) / 2, w: q, h: q }, mine.filter((o) => !o.cab)), x, y);
+    if (f.rosto) { const d = el('div', {}, roupa('rosto', f.rosto)); mexe(d, BICHO); await pinta(d.innerHTML, cx, cy, s * q * 4); }
+    g.drawImage(folha(TOPO, TOPO, { x: TOPO / 6, y: TOPO / 6, w: TOPO / 1.5, h: TOPO / 1.5 }, mine.filter((o) => o.cab)), cx - s * q * 3, cy - s * q * 3, s * q * 6, s * q * 6);
+    g.restore();
   }
-  g.drawImage(board.canvas, 0, 0);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function finish(why) {
   if (over) return;
-  over = true; ws?.close(); mesh.closeAll();
+  over = true; ws?.close(); mesh.closeAll(); rastro?.fecha(); telaCheia(false);
   for (const t of media?.getTracks() ?? []) t.stop();
   try { sessionStorage.removeItem(`sala:${code}`); } catch { /* tudo bem */ }
   if ($('painel').open) $('painel').close();
-  const drew = board.ops.length > 0 && !!state;
+  const drew = !!state && (ops.size > 0 || state.people.some((p) => p.fantasia?.rosto || p.fantasia?.corpo));
   $('fimTitulo').textContent = why === 'fim' ? 'Fim da chamada!' : 'Você saiu da chamada';
   $('fimTexto').textContent = drew ? 'O desenho ficou pronto. No lugar dos rostos entraram os bichos de vocês.' : BYE[why] && why !== 'removido' ? BYE[why] : 'A folha ficou em branco desta vez.';
   $('salvar').hidden = document.querySelector('.final figure').hidden = !drew;

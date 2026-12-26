@@ -1,7 +1,7 @@
 // Vídeo e voz direto entre os aparelhos. Quem chega por último é quem liga para os outros.
 export class Mesh {
-  constructor({ send, onStream }) {
-    Object.assign(this, { send, onStream, stream: null, ice: [], peers: new Map() });
+  constructor({ send, onStream, onPose }) {
+    Object.assign(this, { send, onStream, onPose, stream: null, ice: [], peers: new Map() });
   }
 
   open(id, caller) {
@@ -9,6 +9,9 @@ export class Mesh {
     const pc = new RTCPeerConnection({ iceServers: this.ice });
     const peer = { pc, queue: Promise.resolve(), stream: new MediaStream() };
     this.peers.set(id, peer);
+    // A posição do rosto também vai direto, sem passar pelo servidor. Perder uma não faz falta.
+    peer.canal = pc.createDataChannel('rosto', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
+    peer.canal.onmessage = ({ data }) => { try { this.onPose(id, JSON.parse(data)); } catch { /* ignora */ } };
     pc.onicecandidate = (e) => { if (e.candidate) this.send(id, { candidate: e.candidate }); };
     pc.ontrack = (e) => { peer.stream.addTrack(e.track); this.onStream(id, peer.stream); };
     const offer = async () => {
@@ -29,6 +32,11 @@ export class Mesh {
       for (const t of this.stream?.getTracks() ?? []) pc.addTrack(t, this.stream);
     }
     return peer;
+  }
+
+  pose(p) {
+    const txt = JSON.stringify(p);
+    for (const { canal } of this.peers.values()) if (canal.readyState === 'open' && canal.bufferedAmount < 2000) canal.send(txt);
   }
 
   signal(id, data) {

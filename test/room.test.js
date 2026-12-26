@@ -1,11 +1,11 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { Room, cleanProfile } from '../lib/room.js';
+import { Room, cleanProfile, COSTUMES } from '../lib/room.js';
 
 let room, box;
 const add = (name) => room.join({ name }).me;
 const got = (p, t) => box.filter(([id, m]) => id === p.id && m.t === t).map(([, m]) => m);
-const stroke = (id = 'r1') => ({ t: 'begin', id, tool: 'giz', color: '#ffc52e', size: 0.02, pts: [0.1, 0.1] });
+const stroke = (id = 'r1', em = room.people[0].id, cab = false) => ({ t: 'begin', id, em, cab, tool: 'giz', color: '#ffc52e', size: 0.02, pts: [0.1, 0.1] });
 
 beforeEach(() => {
   mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -135,4 +135,34 @@ test('entrada inválida é recusada', () => {
   assert.equal(room.ops.length, 0);
   assert.equal(cleanProfile({ name: ' <b>Ni\u0000na ' }).name, 'bNina');
   assert.equal(cleanProfile(null).name, 'Alguém');
+});
+
+test('borracha apaga folha e cabeça, e desfazer devolve as duas', () => {
+  const a = add('Nina');
+  room.handle(a.id, stroke('x')); room.handle(a.id, stroke('b')); room.handle(a.id, stroke('b~c', a.id, true));
+  room.handle(a.id, { t: 'undo' });
+  assert.deepEqual(room.ops.map((o) => o.id), ['x']);
+});
+
+test('fantasia: cada um se veste; só quem tem o lápis veste os outros; fantasia inventada não passa', () => {
+  const a = add('Nina'), b = add('Theo');
+  const veste = (quem, para, tipo, qual) => room.handle(quem.id, { t: 'fantasia', para: para.id, tipo, qual });
+  veste(b, b, 'rosto', 'coelho'); assert.equal(b.fantasia.rosto, 'coelho');
+  veste(b, a, 'rosto', 'coelho'); assert.equal(a.fantasia.rosto, undefined);
+  veste(a, b, 'corpo', 'dino'); assert.deepEqual(b.fantasia, { rosto: 'coelho', corpo: 'dino' });
+  veste(a, b, 'corpo', '<b>'); veste(a, b, 'constructor', 'dino'); assert.deepEqual(b.fantasia, { rosto: 'coelho', corpo: 'dino' });
+  veste(b, b, 'rosto', null); assert.equal(b.fantasia.rosto, null);
+});
+
+test('o desenho sai junto com a pessoa; janela que não existe é recusada', () => {
+  const a = add('Nina'), b = add('Theo');
+  room.handle(a.id, stroke('n', a.id)); room.handle(a.id, stroke('t', b.id, true)); room.handle(a.id, stroke('z', 'ninguem'));
+  assert.deepEqual(room.ops.map((o) => o.id), ['n', 't']); assert.equal(got(a, 'reject').length, 1);
+  room.leave(b.id);
+  assert.deepEqual(room.ops.map((o) => o.id), ['n']); assert.equal(room.points, 2);
+});
+
+test('as fantasias do app e as do servidor são as mesmas', async () => {
+  const { TIPOS } = await import('../public/fantasias.js');
+  assert.deepEqual(Object.fromEntries(Object.entries(TIPOS).map(([k, [, l]]) => [k, Object.keys(l)])), COSTUMES);
 });

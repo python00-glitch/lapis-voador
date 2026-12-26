@@ -74,6 +74,8 @@ export const ICON = {
   cam: line('<rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-4v10l-6-4"/>'),
   camOff: line('<rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-4v10l-6-4M2 2l20 20"/>'),
   lock: line('<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  gruda: line('<circle cx="12" cy="14" r="7"/><path d="M9.500 13h.01M14.500 13h.01M10 17q2 1.500 4 0M5 7 3 5M12 4V2M19 7l2-2"/>'),
+  seta: '<svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
   undo: line('<path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/>'),
   pass: line('<path d="M4 17C6 8 13 6 19 9M14 4l6 5-6 5"/>'),
   giz: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m8 32 2-9L26 7q5-2 8 3 1 3-1 5L17 30z" fill="var(--tinta)"/><path d="m8 32 2-9 7 7z" fill="#fff"/><path d="m20 13 7 7M23 10l7 7" stroke="#2a1238" stroke-width="2"/></svg>',

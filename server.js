@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
+import { brotliDecompressSync } from 'node:zlib';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -14,9 +15,10 @@ const EMPTY_ROOM_MS = 10 * 60_000;
 const ICE = process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : [{ urls: 'stun:stun.l.google.com:19302' }];
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
@@ -32,10 +34,16 @@ const http = createServer(async (req, res) => {
     if (path === '/' || /^\/s\/[a-z0-9]+\/?$/.test(path)) path = '/index.html';
     const file = normalize(join(ROOT, path));
     if (!file.startsWith(ROOT + sep)) return end(404);
-    const body = await readFile(file);
+    const extra = {};
+    let body;
+    if (path.endsWith('.wasm')) { // guardado já comprimido: 14 MB viram menos de 4
+      body = await readFile(`${file}.br`);
+      if (/\bbr\b/.test(req.headers['accept-encoding'] ?? '')) extra['Content-Encoding'] = 'br'; else body = brotliDecompressSync(body);
+    } else body = await readFile(file);
     end(200, body, {
+      ...extra,
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-      'Cache-Control': path.startsWith('/fonts/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'Cache-Control': /^\/(fonts|visao)\//.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
     });
   } catch { end(404, 'Não encontrado', { 'Content-Type': 'text/plain; charset=utf-8' }); }
 });
