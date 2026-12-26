@@ -152,6 +152,7 @@ const mesh = new Mesh({
   onPose: (id, p) => { const t = tiles.get(id); if (t && poseBoa(p)) t.pose = p; },
 });
 const streams = new Map();
+if (new URLSearchParams(location.search).has('turn')) mesh.testaTurn((ok) => ok && toast('TURN funcionando! O vídeo está passando por ele.'));
 
 // O desenho de cada um mora na janela onde foi feito: numa folha parada ou preso à cabeça.
 const ops = new Map();
@@ -185,6 +186,7 @@ function connect() {
       store(sessionStorage, key(code), { id: m.id, token: m.token });
       history.replaceState(null, '', `/s/${code}`);
       mesh.closeAll(); mesh.stream = media; mesh.ice = m.ice;
+      if (mesh.soTurn && !m.ice.some((s) => String(s.urls).includes('turn:'))) toast('O TURN não está ligado neste servidor. Confira os três campos no Render.');
       desenho.set(m.ops); live = null;
       streams.set(me, media); state = null;
       show('sala');
@@ -233,6 +235,7 @@ function onState(s) {
   turnEnds = performance.now() + s.left;
   // Quem acabou de chegar chama todos que já estavam.
   if (first) for (const p of s.people) if (p.id !== me && p.online) mesh.open(p.id, true);
+  if (mesh.soTurn && !mesh.t && s.people.filter((p) => p.online).length > 1) mesh.t = setTimeout(() => toast('O TURN não respondeu. Confira usuário, senha e endereço no Render.'), 20_000);
   for (const id of [...streams.keys()]) if (!s.people.some((p) => p.id === id)) { streams.delete(id); mesh.close(id); }
   applyMedia();
   renderPeople();

@@ -130,10 +130,13 @@ Precisa de um servidor Node sempre ligado, em **uma única instância**, porque 
 | Variável | Para quê |
 |---|---|
 | `PORT` | Porta (padrão 3000) |
-| `ICE_SERVERS` | JSON com servidores STUN/TURN. Sem TURN, parte das redes móveis não conecta o vídeo; o desenho continua funcionando. |
+| `TURN_ENDERECO`, `TURN_USUARIO`, `TURN_SENHA` | Servidor TURN, por exemplo `servidor.com:3478`. Sem ele, parte das redes móveis não conecta o vídeo; o desenho continua funcionando. |
+| `ICE_SERVERS` | Opcional, no lugar dos três acima: lista JSON completa de servidores STUN/TURN. |
 | `MAX_ROOMS` | Limite de salas abertas (padrão 200) |
 
 Exemplo: `ICE_SERVERS='[{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:SEU_TURN:3478","username":"u","credential":"s"}]'`
+
+Para testar o TURN, crie a sala por `/?turn` e chame outro aparelho: o vídeo é obrigado a passar por ele e o app avisa se funcionou.
 
 ## Testar
 ```

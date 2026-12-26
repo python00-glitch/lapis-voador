@@ -6,7 +6,7 @@ export class Mesh {
 
   open(id, caller) {
     this.close(id);
-    const pc = new RTCPeerConnection({ iceServers: this.ice });
+    const pc = new RTCPeerConnection({ iceServers: this.ice, iceTransportPolicy: this.soTurn ? 'relay' : 'all' });
     const peer = { pc, queue: Promise.resolve(), stream: new MediaStream() };
     this.peers.set(id, peer);
     // A posição do rosto também vai direto, sem passar pelo servidor. Perder uma não faz falta.
@@ -18,6 +18,7 @@ export class Mesh {
       try { await pc.setLocalDescription(); this.send(id, { description: pc.localDescription }); } catch { /* conexão já fechada */ }
     };
     pc.onconnectionstatechange = () => {
+      if (this.soTurn && pc.connectionState === 'connected') this.onTurn(true);
       if (pc.connectionState === 'failed' && caller) { pc.restartIce(); }
     };
     const track = (k) => this.stream?.getTracks().find((t) => t.kind === k);
@@ -53,6 +54,10 @@ export class Mesh {
     }).catch((e) => console.warn('sinal', e.message));
   }
 
+  // Teste do TURN: obriga o vídeo a passar por ele e diz se passou.
+  testaTurn(avisa) {
+    this.soTurn = true; this.onTurn = (ok) => { clearTimeout(this.t); avisa(ok); };
+  }
   close(id) {
     const p = this.peers.get(id);
     if (!p) return;
