@@ -100,9 +100,9 @@ Vídeo e voz vão direto entre os aparelhos, criptografados. O servidor só guar
 `android/build.sh` gera o APK assinado, e `android/testar.sh` testa a janela Android.
 ```
 cd android
-SERVIDOR=https://lapis-voador.onrender.com VERSAO=2 ./build.sh
+SERVIDOR=https://lapis-voador.onrender.com VERSAO=3 ./build.sh
 ```
-Com `SERVIDOR`, o app abre direto. Sem ele, pede o link na primeira vez. Aumente `VERSAO` a cada atualização.
+Com `SERVIDOR`, o app abre direto. Sem ele, pede o link na primeira vez. Aumente `VERSAO` a cada atualização: o nome do app mostra a versão (`VERSAO=3` vira "Lápis Voador 1.2").
 A pasta `android/chave/` assina o app e fica fora do git: guarde uma cópia, pois sem ela não dá para atualizar o app instalado.
 
 ## Créditos
