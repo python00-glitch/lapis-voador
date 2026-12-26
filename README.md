@@ -13,6 +13,8 @@
 
 <p align="center"><img src="docs/imagens/chamada.gif" alt="Quatro crianças numa chamada: o lápis voa de uma para outra enquanto elas colocam coroa, óculos e bigode nos bichos" width="800"></p>
 
+**Página do jogo, com demonstração para brincar: [lapis-voador.vercel.app](https://lapis-voador.vercel.app)**
+
 ## Por que existe
 
 Criança em videochamada enjoa rápido, e com um lápis só sempre tem briga. Aqui o lápis tem tempo: ele fica um pouco com cada uma e **voa sozinho para a próxima**. Ninguém precisa tomar da mão de ninguém.
