@@ -61,9 +61,11 @@ Abra **<https://lapis-voador.onrender.com>** no navegador. Não precisa instalar
 4. Toque em **Passar**, ou espere o tempo acabar: o lápis voa para a próxima pessoa.
 5. Para terminar, abra o botão do lápis, segure o **cadeado** por 2 segundos e escolha **Encerrar para todos**. Depois, salve o desenho.
 
-### Travar a tela para a criança não sair
+### Trava para crianças
 
-- **App Android:** ao entrar na sala, o Android pergunta se pode fixar o app. Confirme. Para soltar, saia da chamada, use **Destravar** no espaço do adulto ou arraste de baixo para cima e segure (com três botões, segure **Voltar** e **Recentes**). Para pedir senha ao soltar, procure **Fixar app** nas configurações de segurança.
+A opção **Trava para crianças** aparece antes de entrar na sala, já ligada, e também no espaço do adulto.
+
+- **App Android:** esconde as notificações e bloqueia voltar, início e outros apps. Ao entrar na sala, o Android pergunta se pode fixar o app: confirme. Para soltar, saia da chamada, use **Desligar trava** no espaço do adulto ou arraste de baixo para cima e segure (com três botões, segure **Voltar** e **Recentes**). Para pedir senha ao soltar, procure **Fixar app** nas configurações de segurança.
 - **iPhone e iPad:** ligue o **Acesso Guiado** em *Ajustes → Acessibilidade*. Na sala, aperte três vezes o botão lateral (no iPad, o superior).
 - **Navegador:** o jogo segura o botão voltar e refaz a tela cheia, mas nenhum site pode impedir a pessoa de ir para a tela inicial.
 
@@ -82,6 +84,7 @@ Criança em videochamada enjoa rápido, e com um lápis só sempre tem briga. Aq
 | 🦜 **Bichos brasileiros** | Capivara, onça, sapo, arara, tatu e preguiça. Sem câmera, a criança aparece como seu bicho. |
 | 🔒 **Espaço do adulto** | Segure o cadeado por 2 segundos para mudar o tempo, silenciar, remover, trancar ou encerrar. |
 | 🔗 **Entrada por link** | Até 4 pessoas, sem cadastro. |
+| 👋 **Tchauzinho** | Quando alguém sai ou cai da chamada, o bicho dessa pessoa toma a tela e acena. |
 | 🙈 **Nada é gravado** | A sala vive só na memória e some no fim. |
 
 ## A turma

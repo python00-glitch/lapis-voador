@@ -172,24 +172,81 @@ function telaCheia(on) {
   if (matchMedia('(pointer: coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
 }
 
-// Trava: dentro da sala, arrastar da borda ou tocar em voltar não tira a criança do jogo.
-// No app Android é a fixação de tela do próprio sistema (ele pede um OK). No navegador só dá para segurar o voltar e refazer a tela cheia.
+// Trava para crianças: dentro da sala, arrastar da borda ou tocar em voltar não tira ninguém do jogo.
+// No app Android é a fixação de tela do sistema (ele pede um OK): some com as notificações, o início e os outros apps.
+// No navegador só dá para segurar o voltar e refazer a tela cheia.
 const App = window.LapisAndroid, naSala = () => !!me && !over;
-let travaPedida = false;
+const IOS = /iPhone|iPad|Macintosh/.test(navigator.userAgent), TOQUE = matchMedia('(pointer: coarse)').matches;
+let travar = store(localStorage, 'trava') ?? true, travaPedida = false, fixou = false;
 function trava() {
-  if (!naSala() || $('painel').open) return;
-  if (App) { if (!travaPedida) { travaPedida = true; App.travar?.(true); } return; }
+  if (!travar || !naSala() || $('painel').open) return;
+  if (App) { if (App.travar && !travaPedida) { travaPedida = true; toast('Confirme no aviso do Android para travar a tela.'); App.travar(true); } return; }
   if (!history.state?.sala) history.pushState({ sala: 1 }, '');
 }
-function destrava() { if (App?.travada?.()) { App.travar(false); travaPedida = false; } }
+function destrava() { if (App?.travada?.()) { fixou = travaPedida = false; App.travar(false); } }
+function mudaTrava(sim) {
+  travar = sim; store(localStorage, 'trava', sim); $('trava').checked = sim; travaPedida = false;
+  if (!sim) { fixou = false; App?.travar?.(false); }
+}
+// Se a criança achar o gesto que solta a tela, a trava pede para voltar. Quem recusa o aviso não é incomodado de novo.
+if (App?.travada) setInterval(() => {
+  if (!travar || !naSala() || document.hidden) return;
+  if (App.travada()) fixou = true; else if (fixou && !$('painel').open) { fixou = travaPedida = false; trava(); }
+}, 1000);
+$('opcaoTrava').hidden = !App && !TOQUE;
+$('trava').checked = travar;
+$('trava').onchange = (e) => mudaTrava(e.target.checked);
+if (App) $('dicaTrava').textContent = App.travar ? 'Esconde as notificações e bloqueia voltar, início e outros apps.' : 'Baixe a versão nova do app para usar.';
+else if (IOS) $('dicaTrava').textContent = 'Segura o voltar. Para bloquear o resto, ligue o Acesso Guiado em Ajustes, Acessibilidade.';
+else $('dicaTrava').innerHTML = 'Segura o voltar. Para esconder as notificações e bloquear o início, <a href="https://lapis-voador.vercel.app/#baixar" target="_blank" rel="noopener">use o app</a>.';
 addEventListener('popstate', () => {
-  if (!naSala()) return;
+  if (!travar || !naSala()) return;
   history.pushState({ sala: 1 }, '');
   toast('Você continua na sala. Para sair, abra o lápis e segure o cadeado.');
 });
-addEventListener('beforeunload', (e) => { if (naSala() && !App) e.preventDefault(); });
-$('sala').addEventListener('pointerup', () => { if (!App && naSala()) { trava(); if (!document.fullscreenElement) telaCheia(true); } });
+addEventListener('beforeunload', (e) => { if (travar && naSala() && !App) e.preventDefault(); });
+$('sala').addEventListener('pointerup', () => { if (travar && !App && naSala()) { trava(); if (!document.fullscreenElement) telaCheia(true); } });
 $('painel').addEventListener('close', trava);
+
+// ---------------- tchauzinho ----------------
+const MAO = '<svg class="mao" viewBox="0 0 60 70" aria-hidden="true"><path d="M17 66Q9 52 3 38q-3-8 4-9 5-1 9 9L13 14q0-7 6-7 5 0 6 7l2 14 1-20q1-7 7-6 5 1 5 7l-1 20 5-14q3-6 8-4 5 3 3 9l-8 27q-3 14-10 20z"/></svg>';
+let indo = [], tchauT;
+function tchau(quem, titulo, texto, dura = 3800) {
+  clearTimeout(tchauT);
+  const t = $('tchau');
+  indo = [...indo, ...quem.filter((p) => !indo.some((x) => x.id === p.id))];
+  const nomes = indo.map((p) => p.name);
+  const cor = indo.length === 1 ? indo[0].color : '#9fd3ff';
+  t.style.setProperty('--c', cor); t.style.setProperty('--mao', cor === '#ffffff' ? '#ffc52e' : '#fff'); t.style.setProperty('--n', indo.length);
+  const turma = el('div', { className: 'turma' });
+  for (const p of indo) turma.append(el('div', { className: 'acena' }, animal(p.animal) + MAO));
+  const quemVai = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
+  t.replaceChildren(turma, el('h2', { textContent: titulo ?? `Tchau, ${quemVai}!` }), el('p', { textContent: texto }));
+  t.hidden = false; t.classList.remove('vai');
+  sound.bye();
+  tchauT = setTimeout(fimDoTchau, dura);
+}
+function fimDoTchau() {
+  clearTimeout(tchauT);
+  const t = $('tchau'); indo = [];
+  if (calm) { t.hidden = true; return; }
+  t.classList.add('vai');
+  tchauT = setTimeout(() => { t.hidden = true; }, 420);
+}
+$('tchau').onclick = fimDoTchau;
+// Queda rápida não é despedida: só dá tchau depois de 6 segundos sem voltar.
+const caindo = new Map(), foi = new Set();
+function despede(antes, s) {
+  const adeus = (p) => { if (foi.has(p.id) || !naSala()) return; foi.add(p.id); tchau([p], null, 'Até o próximo desenho!'); };
+  for (const p of antes?.people ?? []) if (p.id !== me && !s.people.some((x) => x.id === p.id)) { clearTimeout(caindo.get(p.id)); caindo.delete(p.id); adeus(p); }
+  for (const p of s.people) {
+    if (p.id === me) continue;
+    if (p.online) {
+      clearTimeout(caindo.get(p.id)); caindo.delete(p.id);
+      if (foi.delete(p.id)) toast(`${p.name} voltou!`);
+    } else if (antes && !caindo.has(p.id) && !foi.has(p.id)) caindo.set(p.id, setTimeout(() => { caindo.delete(p.id); adeus(p); }, 6000));
+  }
+}
 
 function connect() {
   const key = (c) => `sala:${c}`;
@@ -265,6 +322,7 @@ function onState(s) {
   if (!$('gaveta').hidden) sincroniza();
   if (first && s.host === me && s.people.length === 1 && !invited) { invited = true; openPanel(true); }
   if (first) trava();
+  despede(before, s);
 }
 
 // ---------------- pessoas ----------------
@@ -701,14 +759,13 @@ function renderPanel() {
     const s = section('Conexão'), ps = state.people.filter((p) => p.id !== me && p.online);
     for (const p of ps) s.append(el('p', { textContent: `${p.name}: ${redeDe(p.id)}` }));
   }
-  if (!onlyInvite && matchMedia('(pointer: coarse)').matches) {
-    const s = section('Trava da tela');
-    if (App?.travar) {
-      const on = App.travada();
-      s.append(el('p', { textContent: on ? 'Ligada. Também dá para soltar arrastando de baixo para cima e segurando.' : 'Desligada. O Android vai pedir para confirmar.' }));
-      row(s, btn(on ? 'Destravar' : 'Travar a tela', () => { App.travar(!on); travaPedida = true; if (on) setTimeout(renderPanel, 400); else d.close(); }, { on, k: 'trava' }));
-    } else if (App) s.append(el('p', { textContent: 'Baixe a versão nova do app para travar a tela.' }));
-    else s.append(el('p', { textContent: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'No iPhone e no iPad, ligue o Acesso Guiado em Ajustes, Acessibilidade. Na sala, aperte três vezes o botão lateral (no iPad, o superior).' : 'O navegador não deixa travar de verdade. Para isso, use o app para Android.' }));
+  if (!onlyInvite && TOQUE) {
+    const s = section('Trava para crianças'), on = App ? !!App.travada?.() : travar;
+    const texto = App ? (!App.travar ? 'Baixe a versão nova do app para usar.' : on ? 'Ligada: sem notificações, voltar, início ou outros apps. O Android solta a tela com um gesto; para ele pedir senha, procure "fixar" nas Configurações do aparelho.' : 'Desligada. O Android vai pedir para confirmar.')
+      : IOS ? 'Segura o voltar. Para bloquear o resto, ligue o Acesso Guiado em Ajustes, Acessibilidade, e na sala aperte três vezes o botão lateral (no iPad, o superior).'
+        : 'Segura o voltar e refaz a tela cheia. Para esconder as notificações e bloquear o início, use o app para Android.';
+    s.append(el('p', { textContent: texto }));
+    if (!App || App.travar) row(s, btn(on ? 'Desligar trava' : 'Ligar trava', () => { mudaTrava(!on); if (on) setTimeout(renderPanel, 400); else d.close(); }, { k: 'trava' }));
   }
   const s = section();
   row(s, btn(onlyInvite ? 'Fechar' : 'Voltar ao desenho', () => d.close(), { className: 'papel claro' }));
@@ -762,6 +819,7 @@ async function finish(why) {
   $('voltar').textContent = back ? 'Voltar para a sala' : 'Criar outra sala';
   $('voltar').onclick = () => { location.href = back ? `/s/${code}` : '/'; };
   show('fim');
+  if (state && why !== 'removido') { indo = []; tchau([...state.people].sort((a, b) => (b.id === me) - (a.id === me)), 'Tchauzinho!', 'Até o próximo desenho!', 3000); }
   if (!drew) return;
   const blob = await compose();
   $('obra').src = URL.createObjectURL(blob);

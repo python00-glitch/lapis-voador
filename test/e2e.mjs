@@ -106,6 +106,7 @@ try {
   await videoOk(theo, 2); await videoOk(nina, 2);
   assert.equal(await theo.locator('.janela').count(), 3); assert.match(await theo.textContent('#faixaTexto'), /sua vez/);
   assert.equal(await ink(theo), await ink(nina));
+  assert.ok(await nina.locator('#tchau').isHidden());
   ok('recarregar a página devolve o lugar, a vez, o desenho e o vídeo');
 
   await abre(nina); await nina.click('#adulto'); assert.equal(await nina.locator('#painel[open]').count(), 0);
@@ -120,6 +121,8 @@ try {
   assert.equal(await ink(lia), await ink(theo));
   await nina.locator('.pessoa', { hasText: 'Theo' }).getByText('Silenciar').click(); await theo.waitForSelector('#mic.desligado', { state: 'attached' });
   await nina.locator('.pessoa', { hasText: 'Lia' }).getByText('Remover').click(); await lia.waitForSelector('#fim:not([hidden])');
+  await theo.waitForSelector('#tchau:not([hidden])'); assert.match(await theo.textContent('#tchau h2'), /^Tchau, Lia!$/); await theo.waitForTimeout(1100); await shot(theo, '13-tchau');
+  await theo.click('#tchau'); await theo.waitForSelector('#tchau', { state: 'hidden' }); ok('quem sai ganha um tchauzinho, e um toque fecha');
   const late = await person('Zé', { width: 390, height: 700 });
   await late.goto(link); await late.fill('#nome', 'Zé'); await late.click('#entrar');
   await late.waitForFunction(() => /trancada/.test(document.querySelector('#recado').textContent));
@@ -127,7 +130,7 @@ try {
 
   await nina.click('#painel >> text=Encerrar para todos');
   for (const p of [nina, theo]) { await p.waitForSelector('#fim:not([hidden])'); await p.waitForFunction(() => document.querySelector('#obra').naturalWidth === 1200); }
-  await nina.waitForTimeout(300); await shot(nina, '12-fim');
+  await nina.waitForTimeout(900); await shot(nina, '14-tchauzinho'); await nina.waitForSelector('#tchau', { state: 'hidden' }); await shot(nina, '12-fim');
   const [dl] = await Promise.all([nina.waitForEvent('download'), nina.click('#salvar')]);
   assert.equal(dl.suggestedFilename(), 'lapis-voador.png');
   ok('encerrar mostra o desenho e salva a imagem');

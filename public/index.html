@@ -37,6 +37,7 @@
       <label class="nome">Apelido <input id="nome" maxlength="14" autocomplete="off" enterkeyhint="done" required></label>
       <fieldset><legend>Seu bicho</legend><div class="bichos" id="bichos"></div></fieldset>
       <fieldset><legend>Sua cor</legend><div class="cores" id="coresPerfil"></div></fieldset>
+      <label class="chave" id="opcaoTrava" hidden><input type="checkbox" role="switch" id="trava"><span><b>Trava para crianças</b><small id="dicaTrava"></small></span></label>
       <button class="papel grande" id="entrar">Entrar</button>
       <p class="miudo">Nada é gravado. A sala some quando todos saem.</p>
     </div>
@@ -93,6 +94,8 @@
   </aside>
   <dialog id="painel" aria-labelledby="painelTitulo"></dialog>
 </main>
+
+<div id="tchau" role="status" hidden></div>
 
 <main id="fim" class="tela" hidden>
   <div class="ficha final">
