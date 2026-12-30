@@ -223,6 +223,7 @@ function tchau(quem, titulo, texto, dura = 3800) {
   const quemVai = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
   t.replaceChildren(turma, el('h2', { textContent: titulo ?? `Tchau, ${quemVai}!` }), el('p', { textContent: texto }));
   t.hidden = false; t.classList.remove('vai');
+  $('recado').classList.remove('mostra');
   sound.bye();
   tchauT = setTimeout(fimDoTchau, dura);
 }
