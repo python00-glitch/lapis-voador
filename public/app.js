@@ -841,6 +841,8 @@ async function finish(why) {
 // Tela acesa durante a chamada.
 const awake = async () => { try { if (!document.hidden && me && !over) await navigator.wakeLock?.request('screen'); } catch { /* opcional */ } };
 document.addEventListener('visibilitychange', awake);
+// Fechou a página ou o app: avisa na hora, porque o caminho até o servidor pode demorar a perceber.
+addEventListener('pagehide', () => { if (naSala()) send({ t: 'fechou' }); });
 sheet.addEventListener('pointerdown', awake, { once: true });
 
 pickers(); buildCase();

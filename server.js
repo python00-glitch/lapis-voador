@@ -88,6 +88,7 @@ wss.on('connection', (ws) => {
     if (--budget < 0) return ws.close(1008);
     let m;
     try { m = JSON.parse(raw); } catch { return; }
+    if (m?.t === 'fechou') return ws.terminate();
     if (m?.t === 'ping') return put(ws, { t: 'pong' });
     if (me) return room.handle(me.id, m);
     if (m?.t !== 'join') return;
